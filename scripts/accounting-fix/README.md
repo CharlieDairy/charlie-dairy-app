@@ -43,3 +43,11 @@ Undo the receipt links by deleting CustomerPayment rows whose `enteredBy` is "Re
 - Left alone on purpose: 26 Nov tag 51 (the sheet's total 14.9 does not match its milkings 8.9; app has 9.2 in the morning), Hafiz Muneeb 4 L on 6 Nov and 10 L on 22 Nov (on the sheet,
   not in the app, and the sheet does not add up), the 6 bags added on 15 Nov and taken off on 6 Dec (cancel out).
 - Backup before: `backups/full-backup-2026-12-09T17-07-19-184Z.json`.
+
+## Sixth step (9 Dec 2026): October 2026 paper sheets
+- 29 sheets in `E:\Charlie\Oct` (1-23, 25-27, 29-31 Oct) were read by hand into `E:\Charlie\Oct\_transcription\sheets.jsonl`. **No sheets for 24 and 28 Oct.**
+- `oct_sheets_reconcile.js` (read-only) and `oct_sheets_apply.js` (preview, then `--apply`; then `npx tsx scripts/repost-feed-costs.ts --apply`). Marker: `enteredBy = "Sheet catch-up (October, 9 Dec 2026)"`.
+- Added: cow 59's 29 Oct milkings (17.8 L), milk sales and milk use for 30 and 31 Oct (City 31 Oct = 87 L + 107 L leftover of an earlier day), 11 feed-use rows (30 and 31 Oct, and 28 Oct from the stock figures on the 27 and 29 Oct sheets), 13 daily notes; City 29 Oct corrected from 110 to 122 L.
+- Result for October: milk billed 503,935 -> 559,145, feed used 546,594 -> 600,482, production 4,922.1 -> 4,939.9 L. All seven inseminations written on the sheets were already in the app.
+- Still open: City's payments for 21-31 Oct (Rs 207,860) leave 232 L (Rs 35,960) for 24 and 28 Oct; no per-day figures were invented.
+- Backup before: `backups/full-backup-2026-12-09T17-39-29-668Z.json`.
