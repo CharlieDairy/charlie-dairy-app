@@ -32,3 +32,14 @@ Undo the receipt links by deleting CustomerPayment rows whose `enteredBy` is "Re
   no P&L, cash flow or balance sheet figure changes. "A.B" is read as Abdul Basit and "Haleem" as Hakeem. Left alone: the 2 Dr. Ammar salaries
   (not an employee) and the Rs 9,200 temporary wedding labour. Marker: `enteredBy = "Salary backfill (cash book, 20 Nov 2026)"`. Safe to re-run.
 - Backup before: `backups/full-backup-2026-11-20T15-52-42-063Z.json`.
+
+## Fifth step (9 Dec 2026): paper Daily Record Sheets, 1 Nov - 8 Dec
+- The 38 sheet photos in `E:\Charlie\NOv` were read by hand and saved as `E:\Charlie\NOv\_transcription\sheets.jsonl` (one line per day: milk per animal as
+  `[morning, noon, evening, total]`, sales and milk-use litres, the feed lines, the note).
+- `nov_sheets_reconcile.js` compares them with the app (read-only). `nov_sheets_apply.js` adds what was missing (preview by default, `--apply` to write; then
+  `npx tsx scripts/repost-feed-costs.ts --apply`). Marker: `enteredBy = "Sheet catch-up (9 Dec 2026)"`.
+- Added: 140 feed-use rows (4 feeds, 2 and 4 Nov - 8 Dec), 9 Wenda receipts (114 bags, rates from the cash book payments), 11 daily notes, the 5 Nov insemination of tag 53,
+  14 H.S vaccinations (24 Nov), the 3 Dec calving of tag 57 (calf has no tag yet), and 5 milk corrections (4 Nov tag 54, 14 Nov tags 60 and 61).
+- Left alone on purpose: 26 Nov tag 51 (the sheet's total 14.9 does not match its milkings 8.9; app has 9.2 in the morning), Hafiz Muneeb 4 L on 6 Nov and 10 L on 22 Nov (on the sheet,
+  not in the app, and the sheet does not add up), the 6 bags added on 15 Nov and taken off on 6 Dec (cancel out).
+- Backup before: `backups/full-backup-2026-12-09T17-07-19-184Z.json`.
