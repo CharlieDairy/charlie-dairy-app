@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { type FindingDraft, type Rule, addDays, key } from "../types";
+import { type FindingDraft, type Rule, addDays, daysBetween, key } from "../types";
 
 async function balances() {
   const rows = await prisma.feedTransaction.groupBy({ by: ["feedType", "direction"], _sum: { quantity: true } });
@@ -8,7 +8,64 @@ async function balances() {
   return bal;
 }
 
+/**
+ * Feed is costed when it is USED, so a stretch with no feed-use entries leaves the costs short and the profit too high, and
+ * the stock figures too big. Flags (1) no feed use at all for 2+ days, 5+ days is high priority, and (2) one regular feed
+ * that has stopped being recorded for 5+ days while the others are still entered. Needs a normal recording pattern first
+ * (10 or more entries in the month before the gap), so a farm that records feed rarely is not nagged. No money amounts here:
+ * the farm manager sees this finding.
+ */
+export function findFeedUseGaps(outRows: { feedType: string; date: Date }[], today: Date): FindingDraft[] {
+  if (outRows.length === 0) return [];
+  const newest = (rows: { date: Date }[]) => rows.reduce((m, r) => (r.date > m ? r.date : m), rows[0].date);
+  const last = newest(outRows);
+  const gap = daysBetween(today, last);
+  if (outRows.filter((r) => daysBetween(last, r.date) <= 30).length < 10) return [];
+
+  if (gap >= 2) {
+    return [
+      {
+        key: "feed.no-use",
+        ruleId: "feed.no-use",
+        category: "FEED",
+        severity: gap >= 5 ? "HIGH" : "MEDIUM",
+        title: `No feed use recorded for ${gap} days`,
+        detail: `The last feed issued was recorded on ${key(last)}. Feed cost is counted from feed used, so until it is entered the costs are too low, the profit too high and the stock figures too big.`,
+        suggestion: "Enter the daily feed on the Daily Record Sheet or Feed Entry for the missing days. An Admin can enter earlier days.",
+        metric: { daysSinceLastUse: gap, lastUse: key(last) },
+      },
+    ];
+  }
+
+  const out: FindingDraft[] = [];
+  for (const type of new Set(outRows.map((r) => r.feedType))) {
+    const rows = outRows.filter((r) => r.feedType === type);
+    const lastType = newest(rows);
+    const g = daysBetween(today, lastType);
+    if (g >= 5 && rows.filter((r) => daysBetween(lastType, r.date) <= 30).length >= 8) {
+      out.push({
+        key: `feed.no-use.${type.toLowerCase()}`,
+        ruleId: "feed.no-use",
+        category: "FEED",
+        severity: "MEDIUM",
+        title: `${type} use has not been recorded for ${g} days`,
+        detail: `${type} is normally entered every day. The last entry was ${key(lastType)}, while other feeds are still being recorded.`,
+        suggestion: `Enter the ${type} fed on the missing days, or tell the Admin if it is no longer being fed.`,
+        metric: { feed: type, daysSinceLastUse: g },
+      });
+    }
+  }
+  return out;
+}
+
 export const feedRules: Rule[] = [
+  {
+    id: "feed.no-use",
+    async run({ today }) {
+      const rows = await prisma.feedTransaction.findMany({ where: { direction: "OUT", date: { gte: addDays(today, -120), lte: today } }, select: { feedType: true, date: true } });
+      return findFeedUseGaps(rows, today);
+    },
+  },
   {
     id: "feed.negative-stock",
     async run() {
