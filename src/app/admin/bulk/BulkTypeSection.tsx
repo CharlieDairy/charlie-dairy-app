@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { uploadBulkData } from "./actions";
 import type { BulkTypeMeta, ImportResult } from "@/lib/bulk/types";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function BulkTypeSection({ meta }: { meta: BulkTypeMeta }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [state, formAction, isPending] = useActionState<ImportResult | undefined, FormData>(uploadBulkData, undefined);
+  const [state, formAction, isPending] = useKeptForm<ImportResult | undefined>(uploadBulkData, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export default function BulkTypeSection({ meta }: { meta: BulkTypeMeta }) {
         {meta.importable && (
           <div className="border-t border-neutral-100 pt-4">
             <p className="text-sm font-medium text-neutral-700 mb-2">Bulk Upload</p>
-            <form ref={formRef} action={formAction} className="flex flex-wrap items-center gap-3">
+            <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="type" value={meta.key} />
               <input type="file" name="file" accept=".csv,text/csv" required className="text-sm" />
               <button type="submit" disabled={isPending} className="bg-neutral-800 text-white rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60">

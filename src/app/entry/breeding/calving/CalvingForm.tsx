@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { recordCalving, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export default function CalvingForm({ cows }: { cows: { id: string; tag: string }[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(recordCalving, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(recordCalving, undefined);
   const [calfCount, setCalfCount] = useState(1);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -20,7 +21,7 @@ export default function CalvingForm({ cows }: { cows: { id: string; tag: string 
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="damId" className="text-sm font-medium text-neutral-700">Dam (Cow Tag)</label>
         <select id="damId" name="damId" required className="border border-neutral-300 rounded-md px-3 py-2 text-base">

@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import Image from "next/image";
 import { updateAsset, deleteAsset, type FormState } from "../actions";
 import type { Asset } from "@prisma/client";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function EditAssetForm({ asset }: { asset: Asset }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateAsset, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateAsset, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -15,7 +16,7 @@ export default function EditAssetForm({ asset }: { asset: Asset }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+      <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
         <input type="hidden" name="id" value={asset.id} />
 
         {asset.photoUrl && (

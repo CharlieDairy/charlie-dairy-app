@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { addMedicineDef, type FormState } from "../actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function AddMedicineForm() {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addMedicineDef, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addMedicineDef, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -12,7 +13,7 @@ export default function AddMedicineForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col sm:flex-row gap-3 bg-white border border-neutral-200 rounded-lg p-4 items-end flex-wrap">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col sm:flex-row gap-3 bg-white border border-neutral-200 rounded-lg p-4 items-end flex-wrap">
       <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
         <label htmlFor="name" className="text-sm font-medium text-neutral-700">Medicine Name</label>
         <input id="name" name="name" required placeholder="e.g. Oxytetracycline" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

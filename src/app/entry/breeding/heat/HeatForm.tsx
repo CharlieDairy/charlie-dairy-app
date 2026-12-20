@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { recordHeat, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function nowLocal() {
   const d = new Date();
@@ -10,7 +11,7 @@ function nowLocal() {
 }
 
 export default function HeatForm({ cows }: { cows: { id: string; tag: string }[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(recordHeat, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(recordHeat, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export default function HeatForm({ cows }: { cows: { id: string; tag: string }[]
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="cowId" className="text-sm font-medium text-neutral-700">Cow Tag</label>
         <select id="cowId" name="cowId" required className="border border-neutral-300 rounded-md px-3 py-2 text-base">

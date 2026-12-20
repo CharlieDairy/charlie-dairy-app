@@ -2,11 +2,12 @@
 
 import { useActionState } from "react";
 import { approveDeletionRequest, rejectDeletionRequest, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 // Approve (deletes the record for real) or reject (keeps it) one waiting request.
 export default function ApprovalButtons({ id, summary }: { id: string; summary: string }) {
   const [approved, approve, approving] = useActionState<FormState, FormData>(approveDeletionRequest, undefined);
-  const [rejected, reject, rejecting] = useActionState<FormState, FormData>(rejectDeletionRequest, undefined);
+  const [rejected, reject, rejecting] = useKeptForm<FormState>(rejectDeletionRequest, undefined);
   const busy = approving || rejecting;
   const state = approved ?? rejected;
 
@@ -24,7 +25,7 @@ export default function ApprovalButtons({ id, summary }: { id: string; summary: 
             {approving ? "Deleting…" : "Approve & delete"}
           </button>
         </form>
-        <form action={reject} className="flex flex-wrap items-center gap-2">
+        <form method="post" onSubmit={reject} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={id} />
           <input name="note" maxLength={300} placeholder="Reason (optional)" aria-label="Reason for keeping it" className="min-w-0 w-36 rounded-lg border border-border px-2 py-2 text-xs" />
           <button type="submit" disabled={busy} className="rounded-lg border border-border bg-white px-3 py-2 text-xs font-semibold text-text-muted hover:bg-primary-light disabled:opacity-60">

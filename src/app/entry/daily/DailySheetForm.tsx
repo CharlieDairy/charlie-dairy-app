@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { saveDailySheet, type FormState } from "./actions";
-import { rowTotal } from "@/lib/dailySheet";
+import { asNumber as num, rowTotal } from "@/lib/dailySheet";
+import { loadDraft, noteTyped, splitDraft, storeDraft } from "@/lib/formDraft";
+import { useKeptForm } from "@/components/useKeptForm";
 import PhotoFill from "./PhotoFill";
 
 export type CowRow = { id: string; tag: string; m: string; a: string; e: string };
@@ -25,10 +27,6 @@ type Props = {
   isAdmin: boolean;
 };
 
-const num = (v: string | null | undefined) => {
-  const n = v === null || v === undefined || v.trim() === "" ? 0 : Number(v);
-  return Number.isFinite(n) ? n : 0;
-};
 const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 const boxBase = "min-w-0 rounded-md border px-1 py-2 text-center text-base tabular-nums";
@@ -37,10 +35,27 @@ const boxLocked = "border-neutral-200 bg-neutral-100 text-neutral-500 cursor-not
 // A total or stock figure the sheet works out itself: a box like the others, but never typed into.
 const totalBox = "block min-w-0 w-full rounded-md border border-neutral-300 bg-neutral-50 px-1 py-2 text-center text-base font-semibold tabular-nums text-neutral-800 min-h-[42px]";
 const th = "py-2 text-center text-xs font-semibold uppercase tracking-wide text-neutral-500";
+const BAD = ["ring-2", "ring-red-500", "!bg-red-50"];
+const DRAFTED = ["ring-2", "ring-amber-400", "!bg-amber-50"];
+
+type Box = HTMLInputElement | HTMLTextAreaElement;
+const boxNamed = (form: HTMLFormElement, name: string): Box | null => {
+  const el = form.elements.namedItem(name);
+  return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.type !== "hidden") ? el : null;
+};
+// a React-controlled box ignores a plain .value assignment, so go through the browser's own setter
+const setBox = (el: Box, value: string) => {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
+};
 
 export default function DailySheetForm({ date, cows, customers, usage, feed, note, version, groupTotal, canFeed, isAdmin }: Props) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(saveDailySheet, undefined);
+  const [state, onSubmit, isPending] = useKeptForm<FormState>(saveDailySheet, undefined);
   const formRef = useRef<HTMLFormElement>(null);
+  const draftKey = `dailySheetDraft:${date}`;
+  const handled = useRef(state);
+  const opened = useRef(false);
+  const [restored, setRestored] = useState(0);
 
   // A saved figure is locked for everyone except an Admin (the server enforces the same rule).
   const locked = (saved: string) => !isAdmin && saved.trim() !== "";
@@ -74,6 +89,60 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
     setTotals(calc((name) => (fd.get(name) as string | null) ?? null));
   };
 
+  // Keeps what is typed in this browser until it is saved.
+  const onInput = (event: FormEvent<HTMLFormElement>) => {
+    const el = event.target;
+    if ((el instanceof HTMLInputElement && el.type !== "hidden" && el.type !== "file") || el instanceof HTMLTextAreaElement) {
+      if (el.name) storeDraft(draftKey, noteTyped(loadDraft(draftKey), el.name, el.value, el.defaultValue));
+      el.classList.remove(...BAD);
+    }
+    recompute();
+  };
+
+  // Whenever the sheet is drawn (first opened, reloaded, or redrawn after part of it was saved) the unsaved figures go
+  // back into their boxes, and the boxes the last save refused are marked red.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const form = formRef.current;
+      if (!form) return;
+      if (state !== handled.current) {
+        handled.current = state;
+        if (state?.success) storeDraft(draftKey, {});
+      }
+      const { apply, keep } = splitDraft(loadDraft(draftKey), (name) => {
+        const el = boxNamed(form, name);
+        return el && !el.readOnly ? el.defaultValue : null;
+      });
+      storeDraft(draftKey, keep);
+      let putBack = 0;
+      for (const [name, value] of Object.entries(apply)) {
+        const el = boxNamed(form, name);
+        if (!el || el.value === value) continue;
+        setBox(el, value);
+        el.classList.add(...DRAFTED);
+        putBack++;
+      }
+      // the notice is for figures found when the sheet was opened, not for ones put back after a save
+      if (!opened.current && putBack > 0) setRestored(putBack);
+      opened.current = true;
+      form.querySelectorAll("input, textarea").forEach((el) => el.classList.remove(...BAD));
+      for (const issue of state?.issues ?? []) {
+        for (const name of issue.fields) boxNamed(form, name)?.classList.add(...BAD);
+      }
+      recompute();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, version, draftKey]);
+
+  const discardDraft = () => {
+    storeDraft(draftKey, {});
+    formRef.current?.reset();
+    formRef.current?.querySelectorAll("input, textarea").forEach((el) => el.classList.remove(...DRAFTED, ...BAD));
+    setRestored(0);
+    recompute();
+  };
+
   // Puts figures read from a photo into the EMPTY, unlocked boxes as a draft (yellow). Saved boxes and anything already typed are
   // left alone, and nothing is saved until the person presses Save.
   const applyFills = (fills: Record<string, string>) => {
@@ -91,9 +160,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
         result.typed++;
         continue;
       }
-      // a React-controlled box ignores a plain .value assignment, so go through the browser's own setter and tell the form
-      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-      Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
+      setBox(el, value);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.classList.add("ring-2", "ring-amber-400", "!bg-amber-50");
       result.applied++;
@@ -109,7 +176,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
     feed.reduce((n, f) => n + [f.out, f.in].filter(locked).length, 0);
 
   return (
-    <form ref={formRef} action={formAction} onInput={recompute} className="flex flex-col gap-5">
+    <form ref={formRef} method="post" onSubmit={onSubmit} onInput={onInput} noValidate className="flex flex-col gap-5">
       <input type="hidden" name="date" value={date} />
       {groupTotal > 0 && (
         <p className="text-sm bg-amber-50 border border-amber-200 rounded-md px-3 py-2 text-amber-900">
@@ -119,6 +186,16 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
       {lockedCount > 0 && (
         <p className="text-sm bg-neutral-50 border border-neutral-200 rounded-md px-3 py-2 text-neutral-700">
           Grey boxes are already saved for this day and are locked here. To change one, use its Edit button in the Milking, Milk Sale or Feed register. Empty boxes can still be filled in.
+        </p>
+      )}
+
+      {restored > 0 && (
+        <p className="text-sm bg-amber-50 border border-amber-200 rounded-md px-3 py-2 text-amber-900" role="status">
+          {restored} unsaved {restored === 1 ? "figure" : "figures"} you typed earlier for this day {restored === 1 ? "was" : "were"} put back (yellow). Press Save to keep {restored === 1 ? "it" : "them"}, or{" "}
+          <button type="button" onClick={discardDraft} className="underline font-medium">
+            clear {restored === 1 ? "it" : "them"}
+          </button>
+          .
         </p>
       )}
 
@@ -158,10 +235,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
                       <td key={s} className="px-1 py-1.5">
                         <input
                           name={`m_${c.id}_${s}`}
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="200"
+                          type="text"
                           inputMode="decimal"
                           autoComplete="off"
                           defaultValue={saved}
@@ -203,9 +277,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
                 </span>
                 <input
                   name={`sale_${c.id}`}
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
                   inputMode="decimal"
                   autoComplete="off"
                   defaultValue={c.litres}
@@ -226,9 +298,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
                 <span>{u.label}</span>
                 <input
                   name={`use_${u.type}`}
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
                   inputMode="decimal"
                   autoComplete="off"
                   defaultValue={u.litres}
@@ -270,9 +340,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
                     <td className="px-1 py-1.5">
                       <input
                         name={`out_${f.id}`}
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        type="text"
                         inputMode="decimal"
                         autoComplete="off"
                         defaultValue={f.out}
@@ -285,9 +353,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
                     <td className="px-1 py-1.5">
                       <input
                         name={`in_${f.id}`}
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        type="text"
                         inputMode="decimal"
                         autoComplete="off"
                         defaultValue={f.in}
@@ -300,9 +366,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
                     <td className="px-1 py-1.5">
                       <input
                         name={`inrate_${f.id}`}
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        type="text"
                         inputMode="decimal"
                         autoComplete="off"
                         defaultValue={f.inRate}
@@ -360,9 +424,19 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
             {state.message}
           </p>
         )}
+        {state?.issues && state.issues.length > 0 && (
+          <ul className="max-h-32 overflow-y-auto list-disc pl-5 text-sm text-red-600" aria-label="Entries not saved">
+            {state.issues.map((issue, n) => (
+              <li key={n}>
+                <b>{issue.label}</b>: {issue.reason}
+              </li>
+            ))}
+          </ul>
+        )}
         <button type="submit" disabled={isPending} className="bg-green-700 text-white rounded-md py-2.5 font-medium disabled:opacity-60">
-          {isPending ? "Saving…" : `Save the sheet for ${date}`}
+          {isPending ? "Saving…" : `Save progress for ${date}`}
         </button>
+        <p className="text-xs text-neutral-500">Save as often as you like. Anything typed but not yet saved stays on this device.</p>
       </div>
     </form>
   );

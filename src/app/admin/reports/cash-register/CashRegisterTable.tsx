@@ -7,6 +7,7 @@ import DeleteRowButton from "@/components/DeleteRowButton";
 import { deleteConfirm } from "@/lib/deleteConfirm";
 import CashForm from "@/app/entry/cash/CashForm";
 import { updateCashEntry, deleteCashEntry, deleteCashEntries, type FormState, type BulkDeleteState } from "@/app/entry/cash/actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export type CashRow = {
   id: string;
@@ -80,7 +81,7 @@ function EditRow({ entry, categories, colSpan, onDone, isAdmin }: {
   colSpan: number;
   onDone: () => void;
 }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateCashEntry, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateCashEntry, undefined);
   const direction = entry.amountIn > 0 ? "IN" : "OUT";
   const amount = entry.amountIn > 0 ? entry.amountIn : entry.amountOut;
 
@@ -93,7 +94,7 @@ function EditRow({ entry, categories, colSpan, onDone, isAdmin }: {
   return (
     <tr className="border-t border-neutral-100 bg-amber-50/50">
       <td colSpan={colSpan} className="px-3 py-3">
-        <form action={formAction} className="flex flex-wrap items-end gap-2">
+        <form method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={entry.id} />
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Date</label>

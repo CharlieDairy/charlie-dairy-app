@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { submitCash, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -22,7 +23,7 @@ export default function CashForm({
   const [category, setCategory] = useState("");
   const [dir, setDir] = useState<"IN" | "OUT">(direction ?? "IN");
   const isMilkReceipt = dir === "IN" && category.trim().toLowerCase() === "cash sale proceed for milk";
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(submitCash, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(submitCash, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function CashForm({
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} onReset={() => setCategory("")} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} onReset={() => setCategory("")} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="date" className="text-sm font-medium text-neutral-700">Date</label>
         <input id="date" name="date" type="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

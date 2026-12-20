@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { formatRs } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { updateCapitalEntry, deleteCapitalEntry, deleteCapitalEntries, type FormState, type BulkDeleteState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export type LedgerEntry = {
   id: string;
@@ -27,7 +28,7 @@ const IconEdit = <Ic><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2
 const IconTrash = <Ic><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" /></Ic>;
 
 function EditRow({ entry, colSpan, onDone }: { entry: LedgerEntry; colSpan: number; onDone: () => void }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateCapitalEntry, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateCapitalEntry, undefined);
   const direction = entry.credit > 0 ? "CONTRIBUTION" : "WITHDRAWAL";
   const amount = entry.credit > 0 ? entry.credit : entry.debit;
 
@@ -39,7 +40,7 @@ function EditRow({ entry, colSpan, onDone }: { entry: LedgerEntry; colSpan: numb
   return (
     <tr className="border-t border-neutral-100 bg-amber-50/50">
       <td colSpan={colSpan} className="px-3 py-2">
-        <form action={formAction} className="flex flex-wrap items-end gap-2">
+        <form method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={entry.id} />
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Date</label>

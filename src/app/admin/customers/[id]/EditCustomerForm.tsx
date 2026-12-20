@@ -3,9 +3,10 @@
 import { useActionState, useRef, useEffect } from "react";
 import { updateCustomer, deleteCustomer, toggleCustomerActive, type FormState } from "../actions";
 import type { Customer } from "@prisma/client";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function EditCustomerForm({ customer }: { customer: Customer }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateCustomer, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateCustomer, undefined);
   const [deleteState, deleteAction, isDeleting] = useActionState<FormState, FormData>(deleteCustomer, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -15,7 +16,7 @@ export default function EditCustomerForm({ customer }: { customer: Customer }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+      <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
         <input type="hidden" name="id" value={customer.id} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">

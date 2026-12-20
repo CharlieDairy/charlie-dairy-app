@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { addVendor, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function AddVendorForm() {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addVendor, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addVendor, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -12,7 +13,7 @@ export default function AddVendorForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-3 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-3 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1 flex-1 min-w-[160px]">
         <label className="text-xs text-neutral-500">Vendor Name</label>
         <input name="name" required placeholder="e.g. Al-Madina Feed Store" className="border border-neutral-300 rounded-md px-3 py-2 text-sm" />

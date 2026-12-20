@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { formatRs } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { updateMilkSale, deleteMilkSale, type FormState } from "./actions";
 import type { CustomerOption } from "./MilkSaleForm";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export type LedgerSaleRow = {
   id: string;
@@ -42,14 +43,14 @@ function EditRow({
   colSpan: number;
   showSessions: boolean;
 }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateMilkSale, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateMilkSale, undefined);
 
   if (state?.success) onCancel();
 
   return (
     <tr className="border-t border-neutral-100 bg-amber-50/40">
       <td colSpan={colSpan} className="px-3 py-2">
-        <form action={formAction} className="flex flex-wrap items-end gap-2">
+        <form method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={sale.id} />
           {!showSessions && (
             // Preserved as-is -- this simpler ledger doesn't expose a shift

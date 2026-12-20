@@ -34,12 +34,16 @@ export function compareTags(a: string, b: string): number {
   return a.localeCompare(b, undefined, { numeric: true });
 }
 
+/** A typed figure as a number for the on-screen totals ("5,25" reads as 5.25, "1,000" as 1000); 0 if it is not one. */
+export function asNumber(v: string | null | undefined): number {
+  const s = (v ?? "").trim();
+  const n = Number(/^-?\d+,\d{1,2}$/.test(s) ? s.replace(",", ".") : s.replace(/,/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+
 /** Sum of the typed litres for one cow row, ignoring blanks and anything that is not a number. */
 export function rowTotal(values: (string | null | undefined)[]): number {
   let t = 0;
-  for (const v of values) {
-    const n = v === null || v === undefined || v.trim() === "" ? 0 : Number(v);
-    if (Number.isFinite(n)) t += n;
-  }
+  for (const v of values) t += asNumber(v);
   return Math.round(t * 100) / 100;
 }

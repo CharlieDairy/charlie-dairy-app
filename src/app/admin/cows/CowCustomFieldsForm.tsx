@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { updateCowCustomFields, type FormState } from "./custom-fields/actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 type FieldDef = { id: string; label: string; fieldType: string };
 
@@ -14,7 +14,7 @@ export default function CowCustomFieldsForm({
   cowId: string;
   fields: { def: FieldDef; value: string }[];
 }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateCowCustomFields, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateCowCustomFields, undefined);
 
   if (fields.length === 0) {
     return (
@@ -25,7 +25,7 @@ export default function CowCustomFieldsForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form method="post" onSubmit={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="cowId" value={cowId} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {fields.map(({ def, value }) => (

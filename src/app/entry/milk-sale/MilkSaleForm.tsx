@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useEffect, useMemo, useState } from "react";
+import { useRef, useEffect, useMemo, useState } from "react";
 import { submitMilkSale, type FormState } from "./actions";
 import { INTERNAL_USE_OPTIONS } from "./internalUse";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -11,7 +12,7 @@ function todayIso() {
 export type CustomerOption = { id: string; name: string; agreedRate: number | null };
 
 export default function MilkSaleForm({ customers }: { customers: CustomerOption[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(submitMilkSale, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(submitMilkSale, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const [buyer, setBuyer] = useState("");
 
@@ -27,7 +28,7 @@ export default function MilkSaleForm({ customers }: { customers: CustomerOption[
   const canSubmit = isInternal || (selected !== null && selected.agreedRate !== null);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="date" className="text-sm font-medium text-neutral-700">Date</label>
         <input id="date" name="date" type="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

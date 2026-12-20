@@ -12,6 +12,7 @@ import {
   type FormState,
 } from "@/app/entry/feed/actions";
 import type { FeedLedgerLine } from "@/lib/reports/feed";
+import { useKeptForm } from "@/components/useKeptForm";
 
 const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
 const rs2 = (n: number) => `Rs ${n.toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
@@ -33,7 +34,7 @@ function EditRow({ line, feedNames, colSpan, onDone, feedType }: {
   colSpan: number;
   onDone: () => void;
 }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateFeedTransaction, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateFeedTransaction, undefined);
 
   useEffect(() => {
     if (state?.success) onDone();
@@ -44,7 +45,7 @@ function EditRow({ line, feedNames, colSpan, onDone, feedType }: {
   return (
     <tr className="border-t border-neutral-100 bg-amber-50/50">
       <td colSpan={colSpan} className="px-3 py-2">
-        <form action={formAction} className="flex flex-wrap items-end gap-2">
+        <form method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={line.id} />
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Date</label>

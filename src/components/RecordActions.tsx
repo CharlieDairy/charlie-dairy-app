@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import DeleteRowButton from "@/components/DeleteRowButton";
+import { useKeptForm } from "@/components/useKeptForm";
 
 type ActionState = { success: boolean; message: string } | undefined;
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -92,7 +93,7 @@ function EditModal({
   hidden?: Record<string, string>;
   onClose: () => void;
 }) {
-  const [state, formAction, isPending] = useActionState<ActionState, FormData>(action, undefined);
+  const [state, formAction, isPending] = useKeptForm<ActionState>(action, undefined);
   const router = useRouter();
 
   useEffect(() => {
@@ -123,7 +124,7 @@ function EditModal({
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="h-8 w-8 shrink-0 rounded-lg border border-white/30 bg-white/10 text-white hover:bg-white/20">✕</button>
         </div>
-        <form action={formAction} className="flex flex-col gap-4 px-5 py-4">
+        <form method="post" onSubmit={formAction} className="flex flex-col gap-4 px-5 py-4">
           <input type="hidden" name="id" value={id} />
           {Object.entries(hidden ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

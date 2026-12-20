@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { recordCustomerPayment, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 type CustomerOption = { id: string; name: string };
 
@@ -24,7 +25,7 @@ export default function RecordPaymentButton({ customers, defaultCustomer }: { cu
 }
 
 function PaymentModal({ customers, defaultCustomer, onClose }: { customers: CustomerOption[]; defaultCustomer?: string; onClose: () => void }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(recordCustomerPayment, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(recordCustomerPayment, undefined);
   const router = useRouter();
 
   useEffect(() => {
@@ -61,7 +62,7 @@ function PaymentModal({ customers, defaultCustomer, onClose }: { customers: Cust
           </button>
         </div>
 
-        <form action={formAction} className="flex flex-col gap-5 px-6 py-5">
+        <form method="post" onSubmit={formAction} className="flex flex-col gap-5 px-6 py-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1">
               <label htmlFor="pay-buyer" className="text-sm font-semibold text-text">Customer</label>

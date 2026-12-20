@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { addItem, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function AddItemForm({ category }: { category: string }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addItem, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addItem, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -12,7 +13,7 @@ export default function AddItemForm({ category }: { category: string }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-2">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="category" value={category} />
       <div className="flex flex-col gap-1">
         <label className="text-xs text-neutral-500">Code</label>

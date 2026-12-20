@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { submitFeed, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 type Item = { name: string; unit: string };
 
 export default function FeedForm({ items, stock, today }: { items: Item[]; stock: Record<string, number>; today: string }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(submitFeed, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(submitFeed, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const [feed, setFeed] = useState("");
   const [direction, setDirection] = useState<"IN" | "OUT">("IN");
@@ -25,7 +26,7 @@ export default function FeedForm({ items, stock, today }: { items: Item[]; stock
   const onHand = item ? stock[item.name] ?? 0 : null;
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4 w-full">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4 w-full">
       <div className="flex flex-col gap-1">
         <label htmlFor="date" className="text-sm font-medium text-neutral-700">Date</label>
         <input id="date" name="date" type="date" required defaultValue={today} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

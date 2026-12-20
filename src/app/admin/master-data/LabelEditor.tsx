@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useRef } from "react";
 import { updateLabel, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function LabelEditor({ id, label }: { id: string; label: string }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateLabel, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateLabel, undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form action={formAction} className="flex items-center gap-2">
+    <form method="post" onSubmit={formAction} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input
         ref={inputRef}

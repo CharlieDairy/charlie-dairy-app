@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { addCapitalEntry, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export default function AddCapitalForm({ partners, ventures }: { partners: string[]; ventures: string[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addCapitalEntry, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addCapitalEntry, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function AddCapitalForm({ partners, ventures }: { partners: strin
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col sm:flex-row gap-3 bg-white border border-neutral-200 rounded-lg p-4 items-end flex-wrap">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col sm:flex-row gap-3 bg-white border border-neutral-200 rounded-lg p-4 items-end flex-wrap">
       <div className="flex flex-col gap-1">
         <label htmlFor="date" className="text-sm font-medium text-neutral-700">Date</label>
         <input id="date" name="date" type="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

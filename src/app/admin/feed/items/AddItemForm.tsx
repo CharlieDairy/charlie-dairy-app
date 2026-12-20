@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { addFeedItem, type FormState } from "../actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function AddItemForm() {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addFeedItem, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addFeedItem, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -12,7 +13,7 @@ export default function AddItemForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-2">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
       <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
         <label className="text-xs text-neutral-500">Feed Name</label>
         <input name="name" required placeholder="e.g. Silage" className="border border-neutral-300 rounded px-2 py-1 text-sm" />

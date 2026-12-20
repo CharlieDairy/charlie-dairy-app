@@ -7,7 +7,8 @@ import { ValidationError } from "@/lib/errors";
 import { reqDate, reqId, optNum } from "@/lib/validate";
 import { revalidatePath } from "next/cache";
 
-export type FormState = { success: boolean; message: string } | undefined;
+/** savedSome: part of what was typed is saved even though success is false (the rest is named in the message). */
+export type FormState = { success: boolean; message: string; savedSome?: boolean } | undefined;
 
 function refresh() {
   revalidatePath("/entry/milking");
@@ -38,11 +39,20 @@ async function submitMilkingImpl(formData: FormData): Promise<FormState> {
   const date = reqDate(formData, "date", "Date");
   assertNotBackdated(date, user, "Date");
 
+  // Each session is judged on its own: a wrong or already recorded one is named and the others are still saved.
   // Zero is a valid recorded milking (a cow that gave nothing); 200 L is well past any real single milking.
-  const entries = SHIFT_FIELDS.map((s) => ({ ...s, litres: optNum(formData, s.field, s.label, { min: 0, max: 200, decimalComma: true }) })).filter(
-    (s): s is (typeof SHIFT_FIELDS)[number] & { litres: number } => s.litres !== null
-  );
-  if (entries.length === 0) {
+  const problems: string[] = [];
+  const entries: ((typeof SHIFT_FIELDS)[number] & { litres: number })[] = [];
+  for (const s of SHIFT_FIELDS) {
+    try {
+      const litres = optNum(formData, s.field, s.label, { min: 0, max: 200, decimalComma: true });
+      if (litres !== null) entries.push({ ...s, litres });
+    } catch (e) {
+      if (!(e instanceof ValidationError)) throw e;
+      problems.push(e.message);
+    }
+  }
+  if (entries.length === 0 && problems.length === 0) {
     throw new ValidationError("Enter litres for at least one session.");
   }
 
@@ -54,37 +64,42 @@ async function submitMilkingImpl(formData: FormData): Promise<FormState> {
 
   // One record per cow per shift per day -- this is what stops a double tap
   // (or two people entering the same milking) from silently doubling production.
-  const existing = await prisma.milkingRecord.findMany({
-    where: { cowId, date, shift: { in: entries.map((e) => e.shift) } },
-    select: { shift: true, litres: true },
+  // A herd/group total (cowId null) for the same date+shift already covers this
+  // cow's production, so letting both exist would double-count when totalled.
+  const shifts = entries.map((e) => e.shift);
+  const [existing, groupExisting] = await Promise.all([
+    prisma.milkingRecord.findMany({ where: { cowId, date, shift: { in: shifts } }, select: { shift: true, litres: true } }),
+    prisma.milkingRecord.findMany({ where: { cowId: null, date, shift: { in: shifts } }, select: { shift: true } }),
+  ]);
+  const wanted = entries.filter((e) => {
+    const had = existing.find((r) => r.shift === e.shift);
+    if (had) {
+      if (had.litres !== e.litres) problems.push(`${e.label} is already recorded as ${had.litres}; use Edit to change it.`);
+      return false;
+    }
+    if (groupExisting.some((r) => r.shift === e.shift)) {
+      problems.push(`${e.label} is already covered by a herd/group total for that date.`);
+      return false;
+    }
+    return true;
   });
-  if (existing.length > 0) {
-    const names = existing.map((e) => e.shift.toLowerCase()).join(", ");
-    throw new ValidationError(`Cow ${cow.tag} already has a recorded ${names} milking for that date. Nothing was saved.`);
+
+  if (wanted.length > 0) {
+    await prisma.milkingRecord.createMany({
+      data: wanted.map((e) => ({ cowId, shift: e.shift, litres: e.litres, date, enteredBy: user.name })),
+    });
+    refresh();
   }
 
-  // A herd/group total (cowId null) for this same date+shift already covers
-  // this cow's production in the farm-wide sum -- reports don't distinguish
-  // "individual rows that make up a group total" from "extra production on
-  // top of it", so letting both exist would double-count when totalled.
-  const groupExisting = await prisma.milkingRecord.findMany({
-    where: { cowId: null, date, shift: { in: entries.map((e) => e.shift) } },
-    select: { shift: true },
-  });
-  if (groupExisting.length > 0) {
-    const names = groupExisting.map((e) => e.shift.toLowerCase()).join(", ");
-    throw new ValidationError(
-      `A herd/group total already covers the ${names} shift on that date. Record individual cows for a shift either all together or as one group total, not both.`
-    );
+  const sessionNames = wanted.map((e) => e.label).join(", ");
+  const done = wanted.length > 0 ? `Saved ${sessionNames} for cow ${cow.tag}.` : "Nothing new was saved.";
+  if (problems.length > 0) {
+    return { success: false, savedSome: wanted.length > 0, message: `${done} Not saved: ${problems.join(" ")}` };
   }
-
-  await prisma.milkingRecord.createMany({
-    data: entries.map((e) => ({ cowId, shift: e.shift, litres: e.litres, date, enteredBy: user.name })),
-  });
-
-  refresh();
-  const sessionNames = entries.map((e) => e.label).join(", ");
-  return { success: true, message: `Saved ${sessionNames} for cow ${cow.tag}.` };
+  if (wanted.length === 0) {
+    return { success: false, message: `Cow ${cow.tag} already has these milkings recorded for that date. Nothing new to save.` };
+  }
+  return { success: true, message: done };
 }
 
 // Edit one cow's milk record for a day (all three sessions at once). A blank

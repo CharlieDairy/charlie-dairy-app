@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { deleteConfirm } from "@/lib/deleteConfirm";
 import { submitMilking, updateMilking, deleteMilking, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export type DisplayRow = {
   key: string;
@@ -264,6 +265,7 @@ function AddMilkModal({
     }
     setPending(false);
     if (!res?.success) {
+      if (res?.savedSome) router.refresh(); // part of it is saved: show it in the table behind
       setMessage({ ok: false, text: res?.message ?? "Could not save." });
       return;
     }
@@ -348,7 +350,7 @@ function AddMilkModal({
 // that day.
 function EditMilkModal({ cows, row, onClose }: { cows: Cow[]; row: DisplayRow; onClose: () => void }) {
   const router = useRouter();
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateMilking, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateMilking, undefined);
 
   useEffect(() => {
     if (state?.success) {
@@ -360,7 +362,7 @@ function EditMilkModal({ cows, row, onClose }: { cows: Cow[]; row: DisplayRow; o
 
   return (
     <ModalShell title="Edit Milk Record" subtitle={`Change the litres or the animal for ${row.date}. Clear a session to remove it.`} onClose={onClose}>
-      <form action={formAction} className="flex flex-col gap-5 px-6 py-5">
+      <form method="post" onSubmit={formAction} className="flex flex-col gap-5 px-6 py-5">
         <input type="hidden" name="cowId" value={row.cowId ?? ""} />
         <input type="hidden" name="date" value={row.date} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { updateMedicineDef, type FormState } from "../actions";
 import MedicineActiveToggle from "./MedicineActiveToggle";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export type MedicineRowData = {
   id: string;
@@ -15,7 +16,7 @@ export type MedicineRowData = {
 
 export default function MedicineRow({ medicine }: { medicine: MedicineRowData }) {
   const [editing, setEditing] = useState(false);
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateMedicineDef, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateMedicineDef, undefined);
 
   useEffect(() => {
     if (state?.success) setEditing(false);
@@ -53,7 +54,7 @@ export default function MedicineRow({ medicine }: { medicine: MedicineRowData })
   return (
     <tr className="border-t border-neutral-100 bg-amber-50/50">
       <td colSpan={6} className="px-3 py-2">
-        <form action={formAction} className="flex flex-wrap items-end gap-2">
+        <form method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={medicine.id} />
           <span className="text-sm font-medium pb-2">{medicine.name}</span>
           <div className="flex flex-col gap-0.5">

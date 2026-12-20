@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { addCowMovement, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export default function MovementForm({ cowId, locations }: { cowId: string; locations: string[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addCowMovement, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addCowMovement, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function MovementForm({ cowId, locations }: { cowId: string; loca
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex items-end gap-2 flex-wrap">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex items-end gap-2 flex-wrap">
       <input type="hidden" name="cowId" value={cowId} />
       <div className="flex flex-col gap-1">
         <label htmlFor="moveDate" className="text-xs font-medium text-neutral-700">Date</label>

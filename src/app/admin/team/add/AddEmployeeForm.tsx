@@ -1,15 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { addEmployee, type FormState } from "../actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function AddEmployeeForm() {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addEmployee, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addEmployee, undefined);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form method="post" onSubmit={formAction} className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Add New Employee</h1>

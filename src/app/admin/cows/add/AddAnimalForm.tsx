@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { addCow, type FormState } from "../actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function AddAnimalForm({
   statusOptions,
@@ -13,12 +14,12 @@ export default function AddAnimalForm({
   locations: string[];
   damTags: string[];
 }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(addCow, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(addCow, undefined);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Add New Animal</h1>

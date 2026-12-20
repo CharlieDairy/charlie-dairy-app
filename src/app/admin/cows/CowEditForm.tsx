@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { updateCowDetails, type FormState } from "./actions";
 import StatusWatermark from "@/components/StatusWatermark";
+import { useKeptForm } from "@/components/useKeptForm";
 
 export default function CowEditForm({
   cowId,
@@ -28,7 +29,7 @@ export default function CowEditForm({
   status?: string;
   autoOpen?: boolean;
 }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(updateCowDetails, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(updateCowDetails, undefined);
   const [open, setOpen] = useState(autoOpen);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -58,7 +59,7 @@ export default function CowEditForm({
     <>
     <form
       ref={formRef}
-      action={formAction}
+      method="post" onSubmit={formAction}
       className="w-full flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4"
     >
       <input type="hidden" name="id" value={cowId} />

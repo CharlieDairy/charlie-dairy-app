@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { recordInsemination, type FormState } from "./actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export default function InseminationForm({ cows }: { cows: { id: string; tag: string }[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(recordInsemination, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(recordInsemination, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function InseminationForm({ cows }: { cows: { id: string; tag: st
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="cowId" className="text-sm font-medium text-neutral-700">Cow Tag</label>
         <select id="cowId" name="cowId" required className="border border-neutral-300 rounded-md px-3 py-2 text-base">

@@ -119,6 +119,7 @@ export default async function DailySheetPage({ searchParams }: { searchParams: P
       </p>
       <ShareDay date={date} cows={cowRows} customers={customerRows} usage={usageRows} feed={feedRows} note={note?.text ?? ""} groupTotal={groupTotal} />
       <DailySheetForm
+        key={date}
         date={date}
         cows={cowRows}
         customers={customerRows}

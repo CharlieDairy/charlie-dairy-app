@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { restockMedicine, type FormState } from "../../actions";
+import { useKeptForm } from "@/components/useKeptForm";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export default function RestockForm({ medicines }: { medicines: { id: string; name: string; unit: string | null }[] }) {
-  const [state, formAction, isPending] = useActionState<FormState, FormData>(restockMedicine, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(restockMedicine, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function RestockForm({ medicines }: { medicines: { id: string; na
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-3 bg-white border border-neutral-200 rounded-lg p-4">
+    <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-3 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="medicineDefId" className="text-sm font-medium text-neutral-700">Medicine</label>
         <select id="medicineDefId" name="medicineDefId" required className="border border-neutral-300 rounded-md px-3 py-2 text-base">
