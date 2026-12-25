@@ -2,15 +2,18 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireAccess, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
-import { ValidationError } from "@/lib/errors";
 import { reqDate, reqEnum, reqId, reqNum, reqText, optEnum, optText, CASH_MODES, DIRECTIONS } from "@/lib/validate";
-import { CASH_CLASSES } from "@/lib/accounting/cashClass";
+import { CASH_CLASSES, classifyCash, isPartnerMoney } from "@/lib/accounting/cashClass";
+import { seesPartners } from "@/lib/modules";
+import { AccessError, ValidationError } from "@/lib/errors";
 import { cashStamp } from "@/lib/cashStamp";
 import { getMilkSalesCutover, MILK_CASH_CATEGORY } from "@/lib/reports/pnl";
 import { revalidatePath } from "next/cache";
 import { deleteOrRequest } from "@/lib/deletionApproval";
 
 export type FormState = { success: boolean; message: string } | undefined;
+
+const OWNER_ONLY = "This is an owner transfer. Only the Admin can change it.";
 
 function refresh() {
   revalidatePath("/entry/cash");
@@ -101,6 +104,7 @@ async function updateCashEntryImpl(formData: FormData): Promise<FormState> {
 
   const existing = await prisma.cashTransaction.findUnique({ where: { id } });
   if (!existing) return { success: false, message: "Entry not found." };
+  if (!seesPartners(user.role) && isPartnerMoney(classifyCash(existing))) throw new AccessError(OWNER_ONLY);
   if (existing.billId && direction !== "OUT") throw new ValidationError("This entry pays a bill, so it has to stay money paid out.");
 
   const amountIn = direction === "IN" ? amount : 0;
@@ -161,6 +165,8 @@ async function deleteCashEntryImpl(formData: FormData): Promise<FormState> {
   const id = reqId(formData, "id", "Entry");
   // The Admin deletes now; the farm manager sends a request the Admin must approve (lib/deletionApproval.ts). The check that
   // a linked customer or salary payment is deleted first lives there too.
+  const existing = await prisma.cashTransaction.findUnique({ where: { id } });
+  if (existing && !seesPartners(user.role) && isPartnerMoney(classifyCash(existing))) throw new AccessError(OWNER_ONLY);
   return deleteOrRequest(user, "CASH", id);
 }
 

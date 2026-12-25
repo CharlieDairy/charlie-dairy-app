@@ -68,8 +68,20 @@ export function accessKey(role: string, fullAccess: boolean | undefined): string
 }
 
 // What even a manager with all screens can't open: who may sign in, deciding on their own delete requests, the daily
-// notice about their own entries, and anything that copies out or replaces the data in bulk.
-const ADMIN_KEEPS_PREFIXES = ["/admin/users", "/admin/approvals", "/admin/activity", "/admin/bulk", "/admin/backups"];
+// notice about their own entries, anything that copies out or replaces the data in bulk, and the Audit Log (it shows
+// every change, partner money included).
+const ADMIN_KEEPS_PREFIXES = ["/admin/users", "/admin/approvals", "/admin/activity", "/admin/bulk", "/admin/backups", "/admin/audit-log"];
+
+// The Balance Sheet is the Admin's alone (owner's rule, 25 Dec 2026): not a manager's, not a partner's.
+const BALANCE_SHEET_PREFIXES = ["/admin/reports/balance-sheet"];
+
+// Partner information (who put in or took out what): the Admin and the Partners only, so closed to a manager too.
+const PARTNER_PAGE_PREFIXES = ["/admin/capital", "/admin/reports/cashflow"];
+
+/** May this user see partner money, wherever it appears? */
+export function seesPartners(role: string | undefined): boolean {
+  return role === "ADMIN" || role === "PARTNER";
+}
 
 // Pages only an Admin may open. Editors and View-Only users get everything
 // else (read for View Only; read/write/edit/delete for Editors) but never the
@@ -77,10 +89,9 @@ const ADMIN_KEEPS_PREFIXES = ["/admin/users", "/admin/approvals", "/admin/activi
 // Closed to everyone except the Admin, Partners included: the Admin panel, plus the per-animal P&L.
 const ADMIN_PANEL_PREFIXES = ["/admin/users", "/admin/master-data", "/admin/bulk", "/admin/audit-log", "/admin/backups", "/admin/approvals", "/admin/activity", "/admin/reminder-settings", "/admin/reports/animal-pnl"];
 
-// The finance statements: closed to Editors and View Only users, open (to read) to Partners.
+// The other finance statements: closed to Editors and View Only users, open (to read) to Partners.
 const FINANCE_STATEMENT_PREFIXES = [
   "/admin/reports/pl",
-  "/admin/reports/balance-sheet",
   "/admin/reports/cashflow",
   "/admin/capital",
   "/admin/assets",
@@ -89,7 +100,7 @@ const FINANCE_STATEMENT_PREFIXES = [
 const matches = (list: string[], pathname: string) => list.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
 export function isAdminPanelPath(pathname: string): boolean {
-  return matches(ADMIN_PANEL_PREFIXES, pathname);
+  return matches(ADMIN_PANEL_PREFIXES, pathname) || matches(BALANCE_SHEET_PREFIXES, pathname);
 }
 
 export function isAdminOnlyPath(pathname: string): boolean {
@@ -114,7 +125,7 @@ export function homeFor(role: string | undefined): string {
 /** True if a signed-in user with this role may open this path at all. */
 export function roleCanOpenPath(role: string | undefined, pathname: string): boolean {
   if (role === "ADMIN") return true;
-  if (role === "MANAGER") return !matches(ADMIN_KEEPS_PREFIXES, pathname);
+  if (role === "MANAGER") return !matches([...ADMIN_KEEPS_PREFIXES, ...BALANCE_SHEET_PREFIXES, ...PARTNER_PAGE_PREFIXES], pathname);
   if (role === "PARTNER") return !isAdminPanelPath(pathname) && !isWritePath(pathname);
   if (isAdminOnlyPath(pathname)) return false;
   if (role === "VIEWER" && isWritePath(pathname)) return false;

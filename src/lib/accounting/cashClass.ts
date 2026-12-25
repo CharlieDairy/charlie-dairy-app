@@ -112,3 +112,6 @@ export function netOf(cls: CashClassKey, amountIn: number, amountOut: number): n
   if (cls === "OPEX" || cls === "CAPEX" || cls === "PARTNER_OUT") return amountOut - amountIn;
   return amountIn - amountOut;
 }
+
+/** Money from or to the partners: private to the Admin and the Partners (see seesPartners in lib/modules.ts). */
+export const isPartnerMoney = (cls: CashClassKey): boolean => cls === "PARTNER_IN" || cls === "PARTNER_OUT";

@@ -2,6 +2,9 @@ import StatCard from "@/components/StatCard";
 import { formatRs } from "@/lib/format";
 import { getExpenseBreakdown } from "@/lib/reports/expenses";
 import { prisma } from "@/lib/prisma";
+import { getLiveUser } from "@/lib/access";
+import { seesPartners } from "@/lib/modules";
+import { CLASS_LABEL } from "@/lib/accounting/cashClass";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { parsePnlSelection, selectionLabel, selectionRange } from "@/lib/reports/pnlPeriod";
 import YearMonthBar from "@/components/YearMonthBar";
@@ -21,18 +24,20 @@ export default async function ExpenseBreakdownPage({
   ]);
   const haveData = new Set(dates.map((d) => d.date.toISOString().slice(0, 7)));
   const years = [...new Set([...dates.map((d) => d.date.getUTCFullYear()), Number(today.slice(0, 4))])].sort();
+  const partners = seesPartners((await getLiveUser())?.role);
+  const shownApart = partners ? notExpense : notExpense.filter((n) => n.label !== CLASS_LABEL.PARTNER_OUT);
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold text-neutral-900">Expense Breakdown</h1>
       <p className="text-base font-semibold text-neutral-600">
-        What it cost to run the farm, {selectionLabel(sel, today)}, by category (cash basis: counted when paid). Capital spending and money sent to the partners are not running costs, so they are listed separately below.
+        What it cost to run the farm, {selectionLabel(sel, today)}, by category (cash basis: counted when paid). Money that is not a running cost, such as capital spending, is listed separately below.
       </p>
       <YearMonthBar selection={sel} years={years} haveData={haveData} today={today} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Operating cost" value={formatRs(total)} />
-        {notExpense.map((n) => <StatCard key={n.label} label={`${n.label} (not a running cost)`} value={formatRs(n.amount)} />)}
+        {shownApart.map((n) => <StatCard key={n.label} label={`${n.label} (not a running cost)`} value={formatRs(n.amount)} />)}
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-lg overflow-hidden">

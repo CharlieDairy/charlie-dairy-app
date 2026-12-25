@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getLiveUser } from "@/lib/access";
 import { MASTER_CATEGORIES } from "@/lib/masterData";
+import { seesPartners } from "@/lib/modules";
 import LabelEditor from "./LabelEditor";
 import MasterActiveToggle from "./MasterActiveToggle";
 import AddItemForm from "./AddItemForm";
@@ -8,7 +9,9 @@ import DeleteItemButton from "./DeleteItemButton";
 
 export default async function MasterDataPage() {
   const items = await prisma.masterDataItem.findMany({ orderBy: [{ category: "asc" }, { sortOrder: "asc" }] });
-  const isAdmin = (await getLiveUser())?.role === "ADMIN";
+  const role = (await getLiveUser())?.role;
+  const isAdmin = role === "ADMIN";
+  const categories = MASTER_CATEGORIES.filter((c) => c.key !== "CAPITAL_PARTNER" || seesPartners(role));
   const byCategory = new Map<string, typeof items>();
   for (const item of items) {
     if (!byCategory.has(item.category)) byCategory.set(item.category, []);
@@ -26,7 +29,7 @@ export default async function MasterDataPage() {
       </p>
 
       <div className="flex flex-col gap-4">
-        {MASTER_CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const catItems = byCategory.get(cat.key) ?? [];
           return (
             <details key={cat.key} className="bg-white border border-neutral-200 rounded-lg">

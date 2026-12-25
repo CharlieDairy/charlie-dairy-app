@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/auth";
+import { getLiveUser } from "@/lib/access";
+import { seesPartners } from "@/lib/modules";
 import { formatRs } from "@/lib/format";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
 import PeriodBar from "@/components/PeriodBar";
-import { CLASS_LABEL, classifyCash } from "@/lib/accounting/cashClass";
+import { CLASS_LABEL, classifyCash, isPartnerMoney } from "@/lib/accounting/cashClass";
 import CashRegisterTable from "./CashRegisterTable";
 
 type ModeFilter = "ALL" | "CASH" | "BANK";
@@ -42,11 +43,13 @@ export default async function CashRegisterPage({
   const params = await searchParams;
   const { period, from, to } = await resolvePeriod(params, "month");
   const range = periodRange(period, new Date(), from, to);
-  const mode: ModeFilter = params.mode === "CASH" || params.mode === "BANK" ? params.mode : "ALL";
+  const user = await getLiveUser();
+  const isAdmin = user?.role === "ADMIN";
+  // Anyone but the Admin and the Partners gets the petty cash book only, and a partner entry in it is just an amount
+  // ("Owner transfer"), so that the cash in hand still adds up.
+  const partners = seesPartners(user?.role);
+  const mode: ModeFilter = !partners ? "CASH" : params.mode === "CASH" || params.mode === "BANK" ? params.mode : "ALL";
   const modeWhere = mode === "ALL" ? {} : { mode };
-
-  const session = await auth();
-  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
 
   const [transactions, before, beforeByMode, categoryRows, vendors, customers] = await Promise.all([
     prisma.cashTransaction.findMany({
@@ -77,7 +80,7 @@ export default async function CashRegisterPage({
   const balances = runningBalances(ordered, opening);
   const rows = ordered.map((t, i) => {
     const cls = classifyCash(t);
-    return {
+    const row = {
       id: t.id,
       entryNo: t.entryNo,
       date: t.date.toISOString().slice(0, 10),
@@ -95,8 +98,11 @@ export default async function CashRegisterPage({
       editedAt: t.updatedAt ? t.updatedAt.toISOString() : null,
       cls,
       clsLabel: CLASS_LABEL[cls],
-      manualClass: t.accountClass,
+      manualClass: t.accountClass as string | null,
+      locked: false,
     };
+    if (partners || !isPartnerMoney(cls)) return { ...row, cls: row.cls as string };
+    return { ...row, category: "Owner transfer", party: null, remark: null, projectLand: null, enteredBy: null, editedBy: null, editedAt: null, cls: "OWNER", clsLabel: "", manualClass: null, locked: true };
   }).reverse();
 
   const modeHref = (m: ModeFilter) => {
@@ -119,7 +125,7 @@ export default async function CashRegisterPage({
       <SummaryBox label="Cash Out" value={formatRs(totalOut)} tone="red" icon="−" />
       <SummaryBox label="Net Balance" value={formatRs(opening + totalIn - totalOut)} tone="indigo" icon="=" />
     </div>
-    {mode === "ALL" && (
+    {partners && mode === "ALL" && (
       <p className="text-xs text-neutral-500">
         All books adds the petty cash book and the Meezan bank account: opening {formatRs(openingOf("CASH"))} petty cash + {formatRs(openingOf("BANK"))} bank.
         Choose <b>Petty cash</b> above to compare with the CashBook petty cash book.
@@ -133,15 +139,15 @@ export default async function CashRegisterPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Cash Register</h1>
-          <p className="text-sm text-neutral-500">Every cash and bank transaction, who recorded it and when.</p>
+          <p className="text-sm text-neutral-500">{partners ? "Every cash and bank transaction, who recorded it and when." : "Every petty cash transaction, who recorded it and when."}</p>
         </div>
-        <div className="flex rounded-lg border border-neutral-200 bg-white overflow-hidden text-xs font-medium">
+        {partners && <div className="flex rounded-lg border border-neutral-200 bg-white overflow-hidden text-xs font-medium">
           {([["ALL", "All books"], ["CASH", "Petty cash"], ["BANK", "Bank"]] as const).map(([m, label]) => (
             <Link key={m} href={modeHref(m)} className={`px-3.5 py-2 ${mode === m ? "bg-green-700 text-white" : "text-neutral-600 hover:bg-neutral-50"}`}>
               {label}
             </Link>
           ))}
-        </div>
+        </div>}
       </div>
       <PeriodBar period={period} from={from} to={to} extraParams={mode === "ALL" ? undefined : { mode }} />
 

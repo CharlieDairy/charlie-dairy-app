@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { requireAccess, requireManage, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
+import { requireAccess, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
 import { reqDate, reqEnum, reqId, reqNum, reqText, optText } from "@/lib/validate";
 
@@ -15,7 +15,7 @@ export async function addCapitalEntry(_prev: FormState, formData: FormData): Pro
 }
 
 async function addCapitalEntryImpl(formData: FormData): Promise<FormState> {
-  const user = await requirePermission("financial", "CREATE");
+  const user = await requireAccess({ admin: true });
 
   const date = reqDate(formData, "date", "Date");
   assertNotBackdated(date, user, "Date");
@@ -49,7 +49,7 @@ export async function updateCapitalEntry(_prev: FormState, formData: FormData): 
 }
 
 async function updateCapitalEntryImpl(formData: FormData): Promise<FormState> {
-  await requireManage();
+  await requireAccess({ admin: true });
   const id = reqId(formData, "id", "Entry");
   const date = reqDate(formData, "date", "Date");
   const partner = reqText(formData, "partner", "Partner", { max: 100 });

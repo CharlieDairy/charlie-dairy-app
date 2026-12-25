@@ -5,6 +5,8 @@ import { compare } from "@/lib/compare";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { inSelection, parsePnlSelection, priorSelection, selectionLabel, selectionQuery } from "@/lib/reports/pnlPeriod";
 import YearMonthBar from "@/components/YearMonthBar";
+import { getLiveUser } from "@/lib/access";
+import { seesPartners } from "@/lib/modules";
 import { operatingTotals } from "@/lib/reports/pnlOperating";
 import { isFeedCategory } from "@/lib/accounting/cashClass";
 import TrendStat from "@/components/TrendStat";
@@ -54,6 +56,7 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
   const sel = parsePnlSelection(params, today);
 
   const monthly = await getMonthlyPnl();
+  const partners = seesPartners((await getLiveUser())?.role);
   const shown = monthly.filter((m) => inSelection(sel, m.month, today));
   const prior = priorSelection(sel, today);
   const priorMonths = prior ? monthly.filter((m) => inSelection(prior.selection, m.month, today)) : [];
@@ -96,8 +99,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
       </div>
 
       <p className="rounded-lg border border-border bg-white px-4 py-3 text-sm text-neutral-600">
-        <b>Revenue</b> = milk sales + animal and calf sales + other income. <b>Cost</b> = what it cost to run the farm. Capital spending,
-        money put in by the partners and money sent to them move cash but are <b>not</b> profit or loss, so they are shown separately in the second table.
+        <b>Revenue</b> = milk sales + animal and calf sales + other income. <b>Cost</b> = what it cost to run the farm. {partners ? "Capital spending, money put in by the partners and money sent to them move cash" : "Capital spending moves cash"} but {partners ? "are" : "is"} <b>not</b> profit or
+        loss, so {partners ? "they are" : "it is"} shown separately in the second table.
         Both the petty cash book and the Meezan bank account are included, so Engro milk receipts paid by bank are counted. Bank-to-petty-cash transfers are not income or cost.
       </p>
 
@@ -287,8 +290,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
             <tr>
               <th className="text-left px-3 py-2">Month</th>
               <th className="text-right px-3 py-2">Capital spending</th>
-              <th className="text-right px-3 py-2">From partners</th>
-              <th className="text-right px-3 py-2">To partners</th>
+              {partners && <th className="text-right px-3 py-2">From partners</th>}
+              {partners && <th className="text-right px-3 py-2">To partners</th>}
               <th className="text-right px-3 py-2">Between books</th>
               <th className="text-right px-3 py-2">Needs review</th>
             </tr>
@@ -298,8 +301,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
               <tr key={m.month} className="border-t border-neutral-100">
                 <td className="px-3 py-2">{m.month}</td>
                 <td className={R}>{formatRs(m.byClass.CAPEX)}</td>
-                <td className={R}>{formatRs(m.byClass.PARTNER_IN)}</td>
-                <td className={R}>{formatRs(m.byClass.PARTNER_OUT)}</td>
+                {partners && <td className={R}>{formatRs(m.byClass.PARTNER_IN)}</td>}
+                {partners && <td className={R}>{formatRs(m.byClass.PARTNER_OUT)}</td>}
                 <td className={`${R} text-neutral-500`}>{formatRs(m.byClass.TRANSFER)}</td>
                 <td className={`${R} ${m.byClass.REVIEW !== 0 ? "text-amber-700" : "text-neutral-400"}`}>{m.byClass.REVIEW !== 0 ? formatRs(m.byClass.REVIEW) : "—"}</td>
               </tr>
@@ -308,8 +311,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
               <tr className="border-t-2 border-neutral-300 bg-neutral-50 font-semibold">
                 <td className="px-3 py-2">Total</td>
                 <td className={R}>{formatRs(sum(shown, (m) => m.byClass.CAPEX))}</td>
-                <td className={R}>{formatRs(sum(shown, (m) => m.byClass.PARTNER_IN))}</td>
-                <td className={R}>{formatRs(sum(shown, (m) => m.byClass.PARTNER_OUT))}</td>
+                {partners && <td className={R}>{formatRs(sum(shown, (m) => m.byClass.PARTNER_IN))}</td>}
+                {partners && <td className={R}>{formatRs(sum(shown, (m) => m.byClass.PARTNER_OUT))}</td>}
                 <td className={R}>{formatRs(sum(shown, (m) => m.byClass.TRANSFER))}</td>
                 <td className={R}>{review > 0 ? formatRs(sum(shown, (m) => m.byClass.REVIEW)) : "—"}</td>
               </tr>

@@ -87,3 +87,6 @@ export function listDates(dates: string[], max = 8): string {
   });
   return shown.join(", ") + (dates.length > max ? ` and ${dates.length - max} more` : "");
 }
+
+/** Findings that quote Balance Sheet figures: shown to the Admin only. */
+export const OWNER_FINDINGS = ["acct.balance-sheet", "acct.transfer-imbalance"];

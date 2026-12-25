@@ -67,10 +67,11 @@ export default async function UsersAdminPage() {
           can&apos;t open the Admin panel, P&amp;L Statement, Balance Sheet, Capital Ledger, Assets or Cash
           Flow, and can&apos;t create customers or set rates. <b>View Only</b> can read everything an Editor
           can, but can&apos;t add, edit or delete anything. <b>Partner</b> is read-only like View Only but can
-          also open the P&amp;L Statement, Balance Sheet, Cash Flow, Capital Ledger and Assets; only the Admin
-          panel stays closed. Editors and View Only users can do back-date entries. Deactivating an
+          also open the P&amp;L Statement, Cash Flow, Capital Ledger and Assets; the Balance Sheet and the Admin
+          panel stay closed. Editors and View Only users can do back-date entries. Deactivating an
           account blocks it immediately and keeps their name on past records. An Editor given <b>All screens</b>{" "}
-          also sees the finance reports and the settings, and can add and edit there; deleting, Users, delete
+          also sees the P&amp;L Statement, Assets and the settings, and can add and edit there. The Balance Sheet, partner
+          information (Capital Ledger, Cash Flow, bank book and partner entries), the Audit Log, deleting, Users, delete
           approvals, bulk data and backups stay with the Admin. They sign out and in once for it to take effect.
         </p>
         <div className="overflow-x-auto mt-4">

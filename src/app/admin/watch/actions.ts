@@ -6,6 +6,7 @@ import { canWrite, getLiveUser, runAction, seesEverything, type LiveUser } from 
 import { AccessError, ValidationError } from "@/lib/errors";
 import { reqEnum, reqId } from "@/lib/validate";
 import { runWatch } from "@/lib/watch/engine";
+import { OWNER_FINDINGS } from "@/lib/watch/types";
 import { AiUnavailableError, generateReview } from "@/lib/watch/ai";
 
 export type FormState = { success: boolean; message: string } | undefined;
@@ -49,7 +50,7 @@ export async function setFindingStatus(_prev: FormState, formData: FormData): Pr
 
     const f = await prisma.watchFinding.findUnique({ where: { id } });
     if (!f) throw new ValidationError("That item no longer exists. Refresh the page.");
-    if (f.financeOnly && !seesEverything(user)) throw new AccessError("Only an Admin can change a finance item.");
+    if ((f.financeOnly && !seesEverything(user)) || (user.role !== "ADMIN" && OWNER_FINDINGS.includes(f.ruleId))) throw new AccessError("Only an Admin can change a finance item.");
 
     await prisma.watchFinding.update({
       where: { id },

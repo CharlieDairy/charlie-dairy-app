@@ -5,7 +5,7 @@ import { canWrite, getLiveUser, seesEverything } from "@/lib/access";
 import { accessKey } from "@/lib/modules";
 import { runWatch } from "@/lib/watch/engine";
 import { aiConfigured, type Review } from "@/lib/watch/ai";
-import { CATEGORY_LABEL, type Category } from "@/lib/watch/types";
+import { CATEGORY_LABEL, OWNER_FINDINGS, type Category } from "@/lib/watch/types";
 import { fixesForRole } from "@/lib/watch/fixes";
 import FindingActions from "./FindingActions";
 import { AiReviewButton, RunCheckButton } from "./WatchControls";
@@ -63,7 +63,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
   const stale = !lastRun || nowMs() - lastRun.startedAt.getTime() > 6 * 3_600_000;
   if (stale) after(() => runWatch({ trigger: "auto" }).catch((e) => console.error("[watch] background run failed", e)));
 
-  const visible = seesFinance ? {} : { financeOnly: false };
+  const visible = { ...(seesFinance ? {} : { financeOnly: false }), ...(isAdmin ? {} : { ruleId: { notIn: OWNER_FINDINGS } }) };
   const [all, resolvedRecently, review] = await Promise.all([
     prisma.watchFinding.findMany({ where: { status: { in: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }, ...visible } }),
     prisma.watchFinding.count({ where: { status: "RESOLVED", resolvedAt: { gte: new Date(nowMs() - 7 * 86_400_000) }, ...visible } }),

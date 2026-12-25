@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
+import { seesPartners } from "@/lib/modules";
+import { OWNER_FINDINGS } from "@/lib/watch/types";
 import { getFarmDashboard } from "@/lib/reports/farmDashboard";
 import { getFeedOverview } from "@/lib/reports/feed";
 import { activityNotice } from "@/lib/dailyActivity";
@@ -137,13 +139,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     isAdmin || (user !== null && (["herd", "breeding", "health", "milk", "weight", "feed"] as const).some((m) => hasPermission(user, m, "VIEW")));
   // P&L, capital and the finance summary are for the Admin, a manager with all screens, and the Partners.
   const finance = seesEverything(user) || user?.role === "PARTNER";
+  const partners = seesPartners(user?.role); // partner capital and the bank account are for the Admin and the Partners
   const canWrite = user?.role === "ADMIN" || user?.role === "EDITOR";
   const [d, feed, activity, breeding, watchRows] = await Promise.all([
     getFarmDashboard(params),
     getFeedOverview(),
     isAdmin ? activityNotice() : Promise.resolve(null),
     operations ? getBreedingSummary().catch(() => null) : Promise.resolve(null),
-    prisma.watchFinding.groupBy({ by: ["severity"], where: { status: "OPEN", ...(seesEverything(user) ? {} : { financeOnly: false }) }, _count: { _all: true } }).catch(() => []),
+    prisma.watchFinding.groupBy({ by: ["severity"], where: { status: "OPEN", ...(seesEverything(user) ? {} : { financeOnly: false }), ...(isAdmin ? {} : { ruleId: { notIn: OWNER_FINDINGS } }) }, _count: { _all: true } }).catch(() => []),
   ]);
   const watchCount = (sev: string) => watchRows.find((w) => w.severity === sev)?._count._all ?? 0;
   const watchHigh = watchCount("HIGH");
@@ -334,9 +337,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <p className="text-xs text-slate-500 mt-4">Milk is counted when billed and feed when used, straight from the app; animal sales, other income and every other cost are counted when the money moves in the Cash Register. Capital spending and money from or to the partners are not included. See the P&amp;L Statement for the full split.</p>
             <div className="border-t mt-4 pt-3">
               <Row label="Cash net recorded · all dates to today" value={formatRs(d.cash.cash)} />
-              <Row label="Bank net recorded · all dates to today" value={formatRs(d.cash.bank)} />
+              {partners && <Row label="Bank net recorded · all dates to today" value={formatRs(d.cash.bank)} />}
               <p className="text-xs text-slate-500">Receipts less payments across recorded accounts. Opening balances and reconciliation must be confirmed; these are not verified available balances.</p>
-              <Link className="link-btn" href="/admin/capital">Partner capital by venture →</Link>
+              {partners && <Link className="link-btn" href="/admin/capital">Partner capital by venture →</Link>}
             </div>
           </Panel>
         )}
@@ -373,7 +376,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           </Panel>
           <Panel title="Jump to" icon={IconGrid}>
             <div className="grid grid-cols-2 gap-2">
-              {JUMP_LINKS.concat(finance ? [["Income", "/admin/reports/pl"], ["Capital", "/admin/capital"]] : []).map(([label, href]) => (
+              {JUMP_LINKS.concat(finance ? [["Income", "/admin/reports/pl"]] : [], partners ? [["Capital", "/admin/capital"]] : []).map(([label, href]) => (
                 <Link key={href} href={href} className="rounded-lg border border-slate-200 p-3 text-sm hover:bg-teal-50">{label}</Link>
               ))}
             </div>

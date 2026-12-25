@@ -21,7 +21,7 @@ import type { PermissionActionKey, PermissionModuleKey } from "@/lib/permissions
 //              Ledger, Assets, Cash Flow -- and Customer / master-data
 //              changes are blocked by isAdminOnlyPath() and requireAccess().)
 //   VIEWER  -- read only, same exclusions as Editor.
-//   PARTNER -- read only, in every module except the Admin panel (so the P&L, Balance Sheet,
+//   PARTNER -- read only, in every module except the Admin panel and the Balance Sheet (so the P&L,
 //              Cash Flow, Capital Ledger and Assets are open to read).
 export type LiveUser = {
   id: string;

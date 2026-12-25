@@ -31,6 +31,8 @@ export type CashRow = {
   cls: string;
   clsLabel: string;
   manualClass: string | null;
+  /** an owner transfer shown to someone who may not see partner money: nothing to open or change */
+  locked?: boolean;
 };
 
 const CLASS_OPTIONS: { value: string; label: string }[] = [
@@ -392,7 +394,7 @@ export default function CashRegisterTable({
                       {e.editedBy && e.editedAt && <div className="text-[11px] text-neutral-400" title={prettyStamp(e.editedAt)}>Edited by {e.editedBy}</div>}
                     </td>
                     <td className="px-3 py-3">
-                      <div className="flex items-center gap-1.5">
+                      {!e.locked && <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setEditingId(e.id)}
@@ -407,7 +409,7 @@ export default function CashRegisterTable({
                           confirmMessage={deleteConfirm(deleteNeedsApproval, `cash entry #${e.entryNo} (${e.category})`)}
                           icon={IconTrash}
                         />
-                      </div>
+                      </div>}
                     </td>
                   </tr>
                 )
