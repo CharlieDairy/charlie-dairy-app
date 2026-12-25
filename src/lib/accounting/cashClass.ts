@@ -115,3 +115,10 @@ export function netOf(cls: CashClassKey, amountIn: number, amountOut: number): n
 
 /** Money from or to the partners: private to the Admin and the Partners (see seesPartners in lib/modules.ts). */
 export const isPartnerMoney = (cls: CashClassKey): boolean => cls === "PARTNER_IN" || cls === "PARTNER_OUT";
+
+/**
+ * Would filing an entry under this category make it partner money? Decided by the category alone, so a name typed in a
+ * remark never gets an ordinary receipt refused.
+ */
+export const isPartnerCategory = (category: string, direction: "IN" | "OUT" = "IN"): boolean =>
+  isPartnerMoney(classifyCash({ category, amountIn: direction === "IN" ? 1 : 0, amountOut: direction === "OUT" ? 1 : 0 }));

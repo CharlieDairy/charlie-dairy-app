@@ -17,6 +17,8 @@ type Props = {
   tags: string[];
   /** a bill chosen on the Bills to Pay page */
   startBill?: string;
+  /** only the Admin records money from or to a partner */
+  partners?: boolean;
 };
 
 const BOX = "border border-neutral-300 rounded-md px-3 py-2 text-base w-full";
@@ -33,7 +35,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-export default function MoneyForm({ customers, employees, feeds, bills, deliveries, medicines, suppliers, tags, startBill }: Props) {
+export default function MoneyForm({ customers, employees, feeds, bills, deliveries, medicines, suppliers, tags, startBill, partners = false }: Props) {
   const [direction, setDirection] = useState<"IN" | "OUT">(startBill ? "OUT" : "IN");
   const [purpose, setPurpose] = useState<MoneyPurpose | null>(startBill ? "bill" : null);
   const [later, setLater] = useState(false);
@@ -88,7 +90,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-neutral-700">What for?</span>
         <div className="flex flex-wrap gap-2">
-          {(direction === "IN" ? RECEIVED : PAID).map((p) => (
+          {(direction === "IN" ? RECEIVED : PAID).filter((p) => partners || (p.key !== "partnerIn" && p.key !== "partnerOut")).map((p) => (
             <button key={p.key} type="button" aria-pressed={purpose === p.key} onClick={() => choose(p.key)} className={chip(purpose === p.key)}>
               {p.label}
             </button>

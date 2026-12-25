@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import CashForm from "./CashForm";
+import { getLiveUser } from "@/lib/access";
+import { seesPartners } from "@/lib/modules";
+import { isPartnerCategory } from "@/lib/accounting/cashClass";
 
 export default async function CashEntryPage() {
   const [rows, vendors, customers] = await Promise.all([
@@ -11,7 +14,8 @@ export default async function CashEntryPage() {
     prisma.vendor.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } }),
     prisma.customer.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } }),
   ]);
-  const categories = rows.map((r) => r.category);
+  const partners = seesPartners((await getLiveUser())?.role);
+  const categories = rows.map((r) => r.category).filter((c) => partners || !isPartnerCategory(c));
   const vendorNames = vendors.map((v) => v.name);
 
   return (

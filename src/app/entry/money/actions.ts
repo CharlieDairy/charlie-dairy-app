@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, assertNotBackdated, runAction, type LiveUser } from "@/lib/access";
-import { ValidationError } from "@/lib/errors";
+import { AccessError, ValidationError } from "@/lib/errors";
+import { seesPartners } from "@/lib/modules";
 import { optId, optText, reqDate, reqEnum, reqId, reqNum, reqText, optEnum, CASH_MODES } from "@/lib/validate";
 import { cashStamp } from "@/lib/cashStamp";
 import { repostFeedCosts } from "@/lib/feedCosting";
@@ -18,6 +19,7 @@ import {
 export type FormState = { success: boolean; message: string } | undefined;
 
 const DAY_MS = 86_400_000;
+const PARTNER_ENTRY = "Money from or to a partner is entered by the Admin.";
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-PK")}`;
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -47,6 +49,7 @@ export async function submitMoney(_prev: FormState, formData: FormData): Promise
     }
 
     if (purpose === "partnerIn" || purpose === "partnerOut") {
+      if (!seesPartners(user.role)) throw new AccessError(PARTNER_ENTRY);
       const partner = reqText(formData, "party", "Partner", { max: 100 });
       return viaCashEntry(formData, purpose === "partnerIn" ? "IN" : "OUT", PARTNER_CATEGORY, partner, optText(formData, "note", "Note", { max: 500 }));
     }

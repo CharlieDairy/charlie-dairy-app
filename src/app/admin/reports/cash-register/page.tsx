@@ -7,7 +7,7 @@ import { formatRs } from "@/lib/format";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
 import PeriodBar from "@/components/PeriodBar";
-import { CLASS_LABEL, classifyCash, isPartnerMoney } from "@/lib/accounting/cashClass";
+import { CLASS_LABEL, classifyCash, isPartnerCategory, isPartnerMoney } from "@/lib/accounting/cashClass";
 import CashRegisterTable from "./CashRegisterTable";
 
 type ModeFilter = "ALL" | "CASH" | "BANK";
@@ -67,7 +67,7 @@ export default async function CashRegisterPage({
   const editors = editorIds.length ? await prisma.user.findMany({ where: { id: { in: editorIds } }, select: { id: true, name: true } }) : [];
   const editorName = new Map(editors.map((u) => [u.id, u.name]));
 
-  const categories = categoryRows.map((r) => r.category);
+  const categories = categoryRows.map((r) => r.category).filter((c) => partners || !isPartnerCategory(c));
   const vendorNames = vendors.map((v) => v.name);
 
   const opening = (before._sum.amountIn ?? 0) - (before._sum.amountOut ?? 0);

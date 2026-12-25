@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAccess, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { reqDate, reqEnum, reqId, reqNum, reqText, optEnum, optText, CASH_MODES, DIRECTIONS } from "@/lib/validate";
-import { CASH_CLASSES, classifyCash, isPartnerMoney } from "@/lib/accounting/cashClass";
+import { CASH_CLASSES, classifyCash, isPartnerCategory, isPartnerMoney } from "@/lib/accounting/cashClass";
 import { seesPartners } from "@/lib/modules";
 import { AccessError, ValidationError } from "@/lib/errors";
 import { cashStamp } from "@/lib/cashStamp";
@@ -14,6 +14,7 @@ import { deleteOrRequest } from "@/lib/deletionApproval";
 export type FormState = { success: boolean; message: string } | undefined;
 
 const OWNER_ONLY = "This is an owner transfer. Only the Admin can change it.";
+const PARTNER_ENTRY = "Money from or to a partner is entered by the Admin.";
 
 function refresh() {
   revalidatePath("/entry/cash");
@@ -43,6 +44,7 @@ async function submitCashImpl(formData: FormData): Promise<FormState> {
 
   const amountIn = direction === "IN" ? amount : 0;
   const amountOut = direction === "OUT" ? amount : 0;
+  if (!seesPartners(user.role) && isPartnerCategory(category, direction)) throw new AccessError(PARTNER_ENTRY);
 
   // Double-tap / double-submit guard.
   const duplicate = await prisma.cashTransaction.findFirst({
@@ -105,6 +107,7 @@ async function updateCashEntryImpl(formData: FormData): Promise<FormState> {
   const existing = await prisma.cashTransaction.findUnique({ where: { id } });
   if (!existing) return { success: false, message: "Entry not found." };
   if (!seesPartners(user.role) && isPartnerMoney(classifyCash(existing))) throw new AccessError(OWNER_ONLY);
+  if (!seesPartners(user.role) && isPartnerCategory(category, direction)) throw new AccessError(PARTNER_ENTRY);
   if (existing.billId && direction !== "OUT") throw new ValidationError("This entry pays a bill, so it has to stay money paid out.");
 
   const amountIn = direction === "IN" ? amount : 0;

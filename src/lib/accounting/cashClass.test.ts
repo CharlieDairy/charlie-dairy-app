@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyCash, netOf } from "./cashClass";
+import { classifyCash, netOf, isPartnerCategory } from "./cashClass";
 
 const c = (category: string, amountIn: number, amountOut: number, remark = "", accountClass?: string) => classifyCash({ category, amountIn, amountOut, remark, accountClass });
 
@@ -100,4 +100,13 @@ test("petty-cash behaviour is unchanged by the bank rules", () => {
   assert.equal(c("Cash from Company", 100000, 0, "Cash by Hafiz sb"), "PARTNER_IN");
   assert.equal(c("Opex Feed", 0, 60000, "Transfer to Agri Expence book For Fodder etc"), "OPEX");
   assert.equal(c("Cash sale proceed for Milk", 62020, 0, "Cash Recived milk sale 01-09-26 to 04-09-26"), "MILK_SALES");
+});
+
+test("partner categories are recognised without reading the remark", () => {
+  for (const c of ["Cash from Company", "Investment PhIII", "PHASE 3"]) assert.equal(isPartnerCategory(c), true, c);
+  assert.equal(isPartnerCategory("Cash from Company", "OUT"), true);
+  for (const c of ["Cash sale proceed for Milk", "Cash sale proceed for Cows", "Cash Recived Other", "Opex", "Opex Feed", "Advance Salary", "CAPEX"]) {
+    assert.equal(isPartnerCategory(c), false, c);
+    assert.equal(isPartnerCategory(c, "OUT"), false, c);
+  }
 });

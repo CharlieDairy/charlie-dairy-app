@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getLiveUser } from "@/lib/access";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { billRemaining } from "@/lib/money";
+import { seesPartners } from "@/lib/modules";
 import MoneyForm from "./MoneyForm";
 
 const DAY_MS = 86_400_000;
@@ -58,6 +59,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
         suppliers={suppliers}
         tags={cows.map((c) => c.tag).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))}
         startBill={unpaid.some((b) => b.id === bill) ? bill : undefined}
+        partners={seesPartners(user.role)}
       />
     </div>
   );
