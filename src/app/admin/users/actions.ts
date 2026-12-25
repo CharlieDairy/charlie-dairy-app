@@ -96,7 +96,17 @@ export async function setUserRole(formData: FormData): Promise<void> {
     throw new AccessError("You can't demote the last active Admin.");
   }
 
-  await prisma.user.update({ where: { id: userId }, data: { role } });
+  // "All screens" belongs to the Editor role; a change of role starts again without it
+  await prisma.user.update({ where: { id: userId }, data: { role, ...(role !== target.role ? { fullAccess: false } : {}) } });
+  revalidatePath("/admin/users");
+}
+
+/** Gives or takes back a manager's (Editor's) finance and settings screens. Deleting stays with the Admin. */
+export async function setUserFullAccess(formData: FormData): Promise<void> {
+  await requireAccess({ admin: true });
+  const userId = reqId(formData, "userId", "User");
+  const fullAccess = formData.get("fullAccess") === "true";
+  await prisma.user.updateMany({ where: { id: userId, role: "EDITOR" }, data: { fullAccess } });
   revalidatePath("/admin/users");
 }
 

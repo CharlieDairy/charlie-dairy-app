@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { saveUploadedImage, deleteUploadedImage } from "@/lib/uploadImage";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAccess, requirePermission, runAction } from "@/lib/access";
+import { requireAccess, requireManage, requirePermission, runAction } from "@/lib/access";
 import { reqId, reqNum, reqText, optDate, optNum } from "@/lib/validate";
 
 export type FormState = { success: boolean; message: string } | undefined;
@@ -50,7 +50,7 @@ export async function updateAsset(_prev: FormState, formData: FormData): Promise
 }
 
 async function updateAssetImpl(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAccess({ admin: true });
+  await requireManage();
   const id = reqId(formData, "id", "Asset");
   const assetClass = reqText(formData, "assetClass", "Asset class", { max: 100 });
   const details = reqText(formData, "details", "Details", { max: 200 });

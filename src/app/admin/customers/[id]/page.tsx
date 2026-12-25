@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/auth";
+import { getLiveUser, seesEverything } from "@/lib/access";
 import { formatRs } from "@/lib/format";
 import { getCustomerDetail } from "@/lib/reports/milkSalesByCustomer";
 import EditCustomerForm from "./EditCustomerForm";
@@ -11,8 +11,7 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
   const customer = await prisma.customer.findUnique({ where: { id } });
   if (!customer) notFound();
 
-  const session = await auth();
-  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
+  const canEdit = seesEverything(await getLiveUser());
 
   const detail = await getCustomerDetail(customer.name);
   const totalLitres = detail.sales.reduce((n, s) => n + s.litres, 0);
@@ -45,7 +44,7 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
         </Link>
       </div>
 
-      {isAdmin ? (
+      {canEdit ? (
         <EditCustomerForm customer={customer} />
       ) : (
         <div className="bg-white border border-neutral-200 rounded-lg p-4 text-sm">

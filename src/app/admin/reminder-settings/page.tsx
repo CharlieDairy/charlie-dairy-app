@@ -1,9 +1,11 @@
+import { getLiveUser } from "@/lib/access";
 import { getOilChanges, getReminderSettings } from "@/lib/reminders/settings";
 import { removeOilChange } from "@/app/entry/reminderActions";
 import SettingsForm from "./SettingsForm";
 
 export default async function ReminderSettingsPage() {
-  const [settings, oil] = await Promise.all([getReminderSettings(), getOilChanges(5)]);
+  const [settings, oil, user] = await Promise.all([getReminderSettings(), getOilChanges(5), getLiveUser()]);
+  const isAdmin = user?.role === "ADMIN"; // removing a record is a delete
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -22,12 +24,14 @@ export default async function ReminderSettingsPage() {
                 <span className="flex-1">
                   {o.date} - {o.by}
                 </span>
-                <form action={removeOilChange}>
-                  <input type="hidden" name="id" value={o.id} />
-                  <button type="submit" className="rounded-md border border-neutral-300 px-3 py-1 text-red-700">
-                    Remove
-                  </button>
-                </form>
+                {isAdmin && (
+                  <form action={removeOilChange}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <button type="submit" className="rounded-md border border-neutral-300 px-3 py-1 text-red-700">
+                      Remove
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>

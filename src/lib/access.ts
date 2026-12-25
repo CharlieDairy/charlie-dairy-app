@@ -28,7 +28,14 @@ export type LiveUser = {
   name: string;
   username: string;
   role: "ADMIN" | "EDITOR" | "VIEWER" | "PARTNER";
+  /** an Editor the Admin has given all screens */
+  fullAccess: boolean;
 };
+
+/** The Admin, or a manager given all screens: may open and edit what is otherwise the Admin's. Deleting stays separate. */
+export function seesEverything(user: Pick<LiveUser, "role" | "fullAccess"> | null | undefined): boolean {
+  return user?.role === "ADMIN" || (user?.role === "EDITOR" && user.fullAccess);
+}
 
 export type AccessRule = { admin?: boolean };
 
@@ -40,7 +47,7 @@ export async function getLiveUser(): Promise<LiveUser | null> {
 
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, name: true, username: true, role: true, active: true },
+    select: { id: true, name: true, username: true, role: true, active: true, fullAccess: true },
   });
   if (!user || !user.active) return null;
 
@@ -49,13 +56,14 @@ export async function getLiveUser(): Promise<LiveUser | null> {
     name: user.name,
     username: user.username,
     role: user.role as LiveUser["role"],
+    fullAccess: user.fullAccess,
   };
 }
 
 /** True if this live user may do `action` in `module` (see role rules above). */
 export function hasPermission(user: LiveUser, module: PermissionModuleKey | string, action: PermissionActionKey): boolean {
   if (user.role === "ADMIN") return true;
-  if (module === "admin") return false;
+  if (module === "admin") return seesEverything(user) && action !== "DELETE";
   if (user.role === "EDITOR") return true;
   return action === "VIEW";
 }
@@ -85,6 +93,14 @@ export async function requireAccess(rule: AccessRule = {}): Promise<LiveUser> {
   const user = await getLiveUser();
   if (!user) throw new AccessError("Your session has expired or your account is disabled. Please sign in again.");
   if (rule.admin && user.role !== "ADMIN") throw new AccessError("Only an Admin can do that.");
+  return user;
+}
+
+/** For adding and editing what is otherwise the Admin's (customers, capital, assets, lists, reminder settings). */
+export async function requireManage(): Promise<LiveUser> {
+  const user = await getLiveUser();
+  if (!user) throw new AccessError("Your session has expired or your account is disabled. Please sign in again.");
+  if (!seesEverything(user)) throw new AccessError("Only an Admin can do that.");
   return user;
 }
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getLiveUser } from "@/lib/access";
 import { MASTER_CATEGORIES } from "@/lib/masterData";
 import LabelEditor from "./LabelEditor";
 import MasterActiveToggle from "./MasterActiveToggle";
@@ -7,6 +8,7 @@ import DeleteItemButton from "./DeleteItemButton";
 
 export default async function MasterDataPage() {
   const items = await prisma.masterDataItem.findMany({ orderBy: [{ category: "asc" }, { sortOrder: "asc" }] });
+  const isAdmin = (await getLiveUser())?.role === "ADMIN";
   const byCategory = new Map<string, typeof items>();
   for (const item of items) {
     if (!byCategory.has(item.category)) byCategory.set(item.category, []);
@@ -60,7 +62,7 @@ export default async function MasterDataPage() {
                         <td className="px-2 py-2">
                           <div className="flex items-center gap-2">
                             <MasterActiveToggle id={item.id} active={item.active} />
-                            {!cat.locked && <DeleteItemButton id={item.id} label={item.label} />}
+                            {isAdmin && !cat.locked && <DeleteItemButton id={item.id} label={item.label} />}
                           </div>
                         </td>
                       </tr>

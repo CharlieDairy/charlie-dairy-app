@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
-import { roleCanOpenPath, homeFor } from "@/lib/modules";
+import { accessKey, roleCanOpenPath, homeFor } from "@/lib/modules";
 import { authConfig } from "@/auth.config";
 import { PERIOD_COOKIE, PERIOD_FROM_COOKIE, PERIOD_TO_COOKIE, isPeriodKey } from "@/lib/periodOptions";
 
@@ -16,7 +16,8 @@ const { auth } = NextAuth(authConfig);
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isLoggedIn = !!req.auth;
-  const role = (req.auth?.user as { role?: string } | undefined)?.role;
+  const signedIn = req.auth?.user as { role?: string; fullAccess?: boolean } | undefined;
+  const role = signedIn?.role && accessKey(signedIn.role, signedIn.fullAccess);
 
   if (pathname === "/login") {
     if (isLoggedIn) {

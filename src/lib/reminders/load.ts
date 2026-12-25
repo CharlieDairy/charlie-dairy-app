@@ -52,6 +52,7 @@ export const loadReminderInput = cache(async (isAdmin: boolean): Promise<Reminde
     inseminationsThisMonth,
     lastOilChange: oil[0]?.date ?? null,
     animals: rows.map((r) => ({
+      id: r.id,
       tag: r.tag,
       status: r.status,
       code: r.breeding?.code ?? null,

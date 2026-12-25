@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireAccess, requirePermission, runAction } from "@/lib/access";
+import { requireAccess, requireManage, requirePermission, runAction } from "@/lib/access";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { DEFAULT_SETTINGS, type ReminderSettings } from "@/lib/reminders/build";
 import { DONE, OIL, saveReminderSetting } from "@/lib/reminders/settings";
@@ -48,7 +48,7 @@ const LIMITS: Record<keyof ReminderSettings, { max: number; label: string; optio
 
 export async function saveReminderSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   return runAction(async () => {
-    await requireAccess({ admin: true });
+    await requireManage();
     const values: Partial<Record<keyof ReminderSettings, number | null>> = {};
     for (const name of Object.keys(LIMITS) as (keyof ReminderSettings)[]) {
       const { max, label, optional } = LIMITS[name];

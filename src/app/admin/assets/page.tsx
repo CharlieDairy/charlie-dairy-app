@@ -37,7 +37,8 @@ export default async function AssetsAdminPage() {
       </div>
 
       <AddAssetForm />
-      <BulkTypeSection meta={bulkMeta} />
+      {/* bulk import is the Admin's alone */}
+      {isAdmin && <BulkTypeSection meta={bulkMeta} />}
       <AssetsTable assets={assets} isAdmin={isAdmin} />
     </div>
   );

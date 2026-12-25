@@ -16,7 +16,7 @@ import { homeFor, roleCanOpenPath } from "@/lib/modules";
 // appear is decided by the same roleCanOpenPath() the server uses, so a View
 // Only user never sees an entry shortcut.
 
-const ROLE_LABEL: Record<string, string> = { ADMIN: "Admin", EDITOR: "Editor", VIEWER: "View Only", PARTNER: "Partner" };
+const ROLE_LABEL: Record<string, string> = { ADMIN: "Admin", EDITOR: "Editor", MANAGER: "Manager", VIEWER: "View Only", PARTNER: "Partner" };
 
 function Icon({ children, size = 22 }: { children: ReactNode; size?: number }) {
   return (
@@ -66,6 +66,7 @@ export default function MobileNav({ role }: { role: string }) {
 
   // Quick-add sheet, in the three kinds of record: the day, an animal, money --
   // only pages this role may open (a View Only user gets no "+" at all).
+  // Animal entries are one screen: pick the tag, then what happened.
   const quickAdd = [
     {
       group: "The day",
@@ -79,11 +80,7 @@ export default function MobileNav({ role }: { role: string }) {
     {
       group: "An animal",
       items: [
-        { href: "/entry/breeding/reproduction", label: "Heat, A.I. and PD" },
-        { href: "/entry/breeding/calving", label: "Calving" },
-        { href: "/entry/health/treatment", label: "Treatment" },
-        { href: "/entry/health/vaccination", label: "Vaccination" },
-        { href: "/entry/weight", label: "Weight" },
+        { href: "/entry/animal", label: "Animal Event" },
         { href: "/admin/cows/add", label: "Add Animal" },
       ],
     },

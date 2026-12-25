@@ -3,12 +3,9 @@
 import { useRef, useEffect } from "react";
 import { recordInsemination, type FormState } from "./actions";
 import { useKeptForm } from "@/components/useKeptForm";
+import EventDate from "@/components/EventDate";
 
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export default function InseminationForm({ cows }: { cows: { id: string; tag: string }[] }) {
+export default function InseminationForm({ cows, cowId }: { cows: { id: string; tag: string }[]; cowId?: string }) {
   const [state, formAction, isPending] = useKeptForm<FormState>(recordInsemination, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -20,17 +17,14 @@ export default function InseminationForm({ cows }: { cows: { id: string; tag: st
     <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="cowId" className="text-sm font-medium text-neutral-700">Cow Tag</label>
-        <select id="cowId" name="cowId" required className="border border-neutral-300 rounded-md px-3 py-2 text-base">
+        <select id="cowId" name="cowId" required defaultValue={cowId} className="border border-neutral-300 rounded-md px-3 py-2 text-base">
           <option value="">Select a cow…</option>
           {cows.map((c) => (
             <option key={c.id} value={c.id}>{c.tag}</option>
           ))}
         </select>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="date" className="text-sm font-medium text-neutral-700">Date</label>
-        <input id="date" name="date" type="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
-      </div>
+      <EventDate />
       <div className="flex flex-col gap-1">
         <label htmlFor="method" className="text-sm font-medium text-neutral-700">Method</label>
         <select id="method" name="method" required defaultValue="AI" className="border border-neutral-300 rounded-md px-3 py-2 text-base">

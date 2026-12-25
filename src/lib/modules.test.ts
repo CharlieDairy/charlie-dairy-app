@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { roleCanOpenPath, homeFor } from "./modules";
+import { accessKey, roleCanOpenPath, homeFor } from "./modules";
 
 const ADMIN_PANEL = ["/admin/users", "/admin/master-data", "/admin/bulk", "/admin/audit-log", "/admin/backups"];
 const ADMIN_ONLY_REPORTS = ["/admin/reports/animal-pnl"];
@@ -30,6 +30,21 @@ test("Partner reads everything except the Admin panel and cannot open data-entry
 test("The Animal P&L is for the Admin only", () => {
   assert.equal(roleCanOpenPath("ADMIN", ADMIN_ONLY_REPORTS[0]), true);
   for (const role of ["EDITOR", "VIEWER", "PARTNER"]) assert.equal(roleCanOpenPath(role, ADMIN_ONLY_REPORTS[0]), false, role);
+});
+
+test("A manager with all screens sees finance and settings, not the Admin's own screens", () => {
+  assert.equal(accessKey("EDITOR", true), "MANAGER");
+  assert.equal(accessKey("EDITOR", false), "EDITOR");
+  // the switch only means something on an Editor
+  assert.equal(accessKey("VIEWER", true), "VIEWER");
+  assert.equal(accessKey("PARTNER", true), "PARTNER");
+  for (const path of ["/admin/reports/pl", "/admin/reports/balance-sheet", "/admin/capital", "/admin/assets", "/admin/master-data", "/admin/reminder-settings", "/entry/cash", ADMIN_ONLY_REPORTS[0]]) {
+    assert.equal(roleCanOpenPath("MANAGER", path), true, path);
+  }
+  for (const path of ["/admin/users", "/admin/approvals", "/admin/activity", "/admin/bulk", "/admin/backups"]) {
+    assert.equal(roleCanOpenPath("MANAGER", path), false, path);
+  }
+  assert.equal(homeFor("MANAGER"), "/entry");
 });
 
 test("Partners land on the dashboard", () => {

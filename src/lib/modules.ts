@@ -57,7 +57,17 @@ const PATH_MODULES: { prefix: string; module: PermissionModuleKey }[] = [
   { prefix: "/admin/reminder-settings", module: "admin" },
 ];
 
-export type AppRole = "ADMIN" | "EDITOR" | "VIEWER" | "PARTNER";
+/** MANAGER is not a stored role: it is an Editor the Admin has given all screens (User.fullAccess). */
+export type AppRole = "ADMIN" | "EDITOR" | "VIEWER" | "PARTNER" | "MANAGER";
+
+/** The name under which a user's screens are decided. */
+export function accessKey(role: string, fullAccess: boolean | undefined): string {
+  return role === "EDITOR" && fullAccess ? "MANAGER" : role;
+}
+
+// What even a manager with all screens can't open: who may sign in, deciding on their own delete requests, the daily
+// notice about their own entries, and anything that copies out or replaces the data in bulk.
+const ADMIN_KEEPS_PREFIXES = ["/admin/users", "/admin/approvals", "/admin/activity", "/admin/bulk", "/admin/backups"];
 
 // Pages only an Admin may open. Editors and View-Only users get everything
 // else (read for View Only; read/write/edit/delete for Editors) but never the
@@ -96,12 +106,13 @@ export function isWritePath(pathname: string): boolean {
 
 /** Where a user lands after sign-in: Editors work from the data-entry menu; Admin and View Only from the dashboard. */
 export function homeFor(role: string | undefined): string {
-  return role === "EDITOR" ? "/entry" : "/admin";
+  return role === "EDITOR" || role === "MANAGER" ? "/entry" : "/admin";
 }
 
 /** True if a signed-in user with this role may open this path at all. */
 export function roleCanOpenPath(role: string | undefined, pathname: string): boolean {
   if (role === "ADMIN") return true;
+  if (role === "MANAGER") return !matches(ADMIN_KEEPS_PREFIXES, pathname);
   if (role === "PARTNER") return !isAdminPanelPath(pathname) && !isWritePath(pathname);
   if (isAdminOnlyPath(pathname)) return false;
   if (role === "VIEWER" && isWritePath(pathname)) return false;

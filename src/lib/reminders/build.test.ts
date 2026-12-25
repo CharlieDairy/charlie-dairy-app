@@ -17,7 +17,7 @@ const base: ReminderInput = {
   milkedYesterday: true,
   pendingApprovals: 0,
 };
-const animal = (over: Partial<AnimalInput>): AnimalInput => ({ tag: "1", status: "MILKING", code: null, days: null, lastAi: null, expectedCalving: null, dryDate: null, ...over });
+const animal = (over: Partial<AnimalInput>): AnimalInput => ({ id: "c1", tag: "1", status: "MILKING", code: null, days: null, lastAi: null, expectedCalving: null, dryDate: null, ...over });
 const inseminated = (date: string) => animal({ code: "INSEMINATED", lastAi: { id: "a1", date } });
 const titles = (over: Partial<ReminderInput>) => buildReminders({ ...base, ...over }).map((r) => r.title);
 
@@ -50,6 +50,8 @@ test("animals waiting for heat are one reminder", () => {
 test("pregnancy check, calving and dry-off", () => {
   assert.deepEqual(titles({ animals: [animal({ code: "CHECK_DUE", days: 45 })] }), ["Pregnancy check: tag 1"]);
   assert.equal(buildReminders({ ...base, animals: [animal({ code: "CHECK_OVERDUE", days: 61 })] })[0].urgency, "overdue");
+  // the reminder opens that animal ready to record the result
+  assert.equal(buildReminders({ ...base, animals: [animal({ code: "CHECK_DUE", days: 45 })] })[0].href, "/entry/animal?cow=c1&event=pd");
   assert.deepEqual(titles({ animals: [animal({ status: "DRY", code: "PREGNANT", expectedCalving: "2027-01-02" })] }), ["Calving soon: tag 1"]);
   assert.deepEqual(titles({ animals: [animal({ code: "PREGNANT", expectedCalving: "2027-02-25" })] }), ["Dry off tag 1"]);
 });

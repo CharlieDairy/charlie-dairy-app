@@ -3,12 +3,9 @@
 import { useRef, useEffect, useState } from "react";
 import { recordCalving, type FormState } from "./actions";
 import { useKeptForm } from "@/components/useKeptForm";
+import EventDate from "@/components/EventDate";
 
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export default function CalvingForm({ cows }: { cows: { id: string; tag: string }[] }) {
+export default function CalvingForm({ cows, cowId }: { cows: { id: string; tag: string }[]; cowId?: string }) {
   const [state, formAction, isPending] = useKeptForm<FormState>(recordCalving, undefined);
   const [calfCount, setCalfCount] = useState(1);
   const formRef = useRef<HTMLFormElement>(null);
@@ -24,17 +21,14 @@ export default function CalvingForm({ cows }: { cows: { id: string; tag: string 
     <form ref={formRef} method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="damId" className="text-sm font-medium text-neutral-700">Dam (Cow Tag)</label>
-        <select id="damId" name="damId" required className="border border-neutral-300 rounded-md px-3 py-2 text-base">
+        <select id="damId" name="damId" required defaultValue={cowId} className="border border-neutral-300 rounded-md px-3 py-2 text-base">
           <option value="">Select a cow…</option>
           {cows.map((c) => (
             <option key={c.id} value={c.id}>{c.tag}</option>
           ))}
         </select>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="date" className="text-sm font-medium text-neutral-700">Calving Date</label>
-        <input id="date" name="date" type="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
-      </div>
+      <EventDate label="Calving Date" />
       <div className="flex flex-col gap-1">
         <label htmlFor="sireTag" className="text-sm font-medium text-neutral-700">Sire (optional)</label>
         <input id="sireTag" name="sireTag" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

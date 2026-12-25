@@ -26,6 +26,9 @@ model User {
   role         Role
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+  // A manager (Editor) who may also open the finance and settings screens. Deletes still need the Admin, and
+  // Users, delete approvals, bulk data and backups stay Admin-only (src/lib/modules.ts).
+  fullAccess   Boolean  @default(false)
 
   accessRoleId String?
   accessRole   AccessRole? @relation(fields: [accessRoleId], references: [id])

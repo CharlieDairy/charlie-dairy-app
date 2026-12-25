@@ -7,7 +7,7 @@ import DesktopTopBar from "@/components/DesktopTopBar";
 import AccountBlocked from "@/components/AccountBlocked";
 import ReadOnlyGuard from "@/components/ReadOnlyGuard";
 import { getLiveUser } from "@/lib/access";
-import { homeFor, roleCanOpenPath } from "@/lib/modules";
+import { accessKey, homeFor, roleCanOpenPath } from "@/lib/modules";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // Live lookup (not the token): role and modules reflect the database right
@@ -20,13 +20,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // a role changed mid-session would otherwise keep its old reach until the
   // token expires. Re-check this specific route against the live role.
   const pathname = (await headers()).get("x-pathname") ?? "";
-  if (!roleCanOpenPath(user.role, pathname)) {
-    redirect(homeFor(user.role));
+  const screens = accessKey(user.role, user.fullAccess);
+  if (!roleCanOpenPath(screens, pathname)) {
+    redirect(homeFor(screens));
   }
 
   return (
     <div className="flex flex-col min-h-screen farm-bg md:flex-row">
-      <AppSidebar role={user.role} />
+      <AppSidebar role={screens} />
       <div className="flex min-w-0 flex-1 flex-col">
       <DesktopTopBar role={user.role} name={user.name} />
       <Suspense fallback={null}>

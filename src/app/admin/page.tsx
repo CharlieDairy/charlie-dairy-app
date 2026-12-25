@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { getLiveUser, hasPermission } from "@/lib/access";
+import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
 import { getFarmDashboard } from "@/lib/reports/farmDashboard";
 import { getFeedOverview } from "@/lib/reports/feed";
 import { activityNotice } from "@/lib/dailyActivity";
@@ -135,15 +135,15 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   // one of them, not literally every one.
   const operations =
     isAdmin || (user !== null && (["herd", "breeding", "health", "milk", "weight", "feed"] as const).some((m) => hasPermission(user, m, "VIEW")));
-  // P&L, capital and the finance summary are for the Admin and the Partners (Editors and View Only users never see them).
-  const finance = isAdmin || user?.role === "PARTNER";
+  // P&L, capital and the finance summary are for the Admin, a manager with all screens, and the Partners.
+  const finance = seesEverything(user) || user?.role === "PARTNER";
   const canWrite = user?.role === "ADMIN" || user?.role === "EDITOR";
   const [d, feed, activity, breeding, watchRows] = await Promise.all([
     getFarmDashboard(params),
     getFeedOverview(),
     isAdmin ? activityNotice() : Promise.resolve(null),
     operations ? getBreedingSummary().catch(() => null) : Promise.resolve(null),
-    prisma.watchFinding.groupBy({ by: ["severity"], where: { status: "OPEN", ...(isAdmin ? {} : { financeOnly: false }) }, _count: { _all: true } }).catch(() => []),
+    prisma.watchFinding.groupBy({ by: ["severity"], where: { status: "OPEN", ...(seesEverything(user) ? {} : { financeOnly: false }) }, _count: { _all: true } }).catch(() => []),
   ]);
   const watchCount = (sev: string) => watchRows.find((w) => w.severity === sev)?._count._all ?? 0;
   const watchHigh = watchCount("HIGH");

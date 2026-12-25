@@ -32,14 +32,16 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "animals",
     label: "Animals",
     items: [
+      { href: "/entry/animal", label: "Animal Event" },
       { href: "/admin/cows", label: "Herd List" },
       { href: "/entry/breeding/board", label: "Breeding Board" },
       { href: "/admin/cows/add", label: "Add Animal" },
-      { href: "/entry/breeding/reproduction", label: "Heat, A.I. and PD", group: "Record" },
-      { href: "/entry/breeding/calving", label: "Calving", group: "Record" },
-      { href: "/entry/health/treatment", label: "Treatment", group: "Record" },
-      { href: "/entry/health/vaccination", label: "Vaccination", group: "Record" },
-      { href: "/entry/weight", label: "Weight", group: "Record" },
+      // replaced by Animal Event; they still open from Hidden Screens
+      { href: "/entry/breeding/reproduction", label: "Heat, A.I. and PD forms", hidden: true },
+      { href: "/entry/breeding/calving", label: "Calving form", hidden: true },
+      { href: "/entry/health/treatment", label: "Treatment form", hidden: true },
+      { href: "/entry/health/vaccination", label: "Vaccination form", hidden: true },
+      { href: "/entry/weight", label: "Weight form", hidden: true },
     ],
   },
   {

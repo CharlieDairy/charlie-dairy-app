@@ -12,7 +12,7 @@ export default async function HiddenScreensPage() {
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold text-neutral-900">Hidden Screens</h1>
       <p className="text-sm text-neutral-500">
-        These are kept out of the menu because they are not in use. Their records are still here and you can open any of them.
+        These are kept out of the menu because they are not in use, or a newer screen does the same job. Their records are still here.
       </p>
       {screens.length === 0 ? (
         <p className="text-sm text-neutral-400">There are none for your account.</p>

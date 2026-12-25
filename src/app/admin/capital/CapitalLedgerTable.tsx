@@ -199,12 +199,14 @@ export default function CapitalLedgerTable({
                       >
                         {IconEdit}
                       </button>
-                      <DeleteRowButton
-                        action={deleteCapitalEntry}
-                        hiddenFields={{ id: e.id }}
-                        confirmMessage={`Delete this capital entry (${e.partner} — ${e.description})? This can't be undone.`}
-                        icon={IconTrash}
-                      />
+                      {isAdmin && (
+                        <DeleteRowButton
+                          action={deleteCapitalEntry}
+                          hiddenFields={{ id: e.id }}
+                          confirmMessage={`Delete this capital entry (${e.partner} — ${e.description})? This can't be undone.`}
+                          icon={IconTrash}
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>

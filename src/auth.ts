@@ -62,7 +62,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }).catch((e) => console.error("[audit] failed to record login attempt", e));
 
         if (!success) return null;
-        return { id: user!.id, name: user!.name, role: user!.role };
+        return { id: user!.id, name: user!.name, role: user!.role, fullAccess: user!.fullAccess };
       },
     }),
   ],
@@ -75,6 +75,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // database (getLiveUser() in src/lib/access.ts).
         token.role = (user as { role: string }).role;
         token.id = user.id;
+        // so a change to "All screens" reaches middleware at the next sign-in
+        token.fullAccess = (user as { fullAccess?: boolean }).fullAccess === true;
       }
       return token;
     },

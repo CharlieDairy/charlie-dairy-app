@@ -6,6 +6,7 @@ import RoleSelect from "./RoleSelect";
 import ActiveToggle from "./ActiveToggle";
 import ResetPasswordForm from "./ResetPasswordForm";
 import ResetLinkButton from "./ResetLinkButton";
+import { setUserFullAccess } from "./actions";
 
 function Ic({ children }: { children: React.ReactNode }) {
   return (
@@ -68,7 +69,9 @@ export default async function UsersAdminPage() {
           can, but can&apos;t add, edit or delete anything. <b>Partner</b> is read-only like View Only but can
           also open the P&amp;L Statement, Balance Sheet, Cash Flow, Capital Ledger and Assets; only the Admin
           panel stays closed. Editors and View Only users can do back-date entries. Deactivating an
-          account blocks it immediately and keeps their name on past records.
+          account blocks it immediately and keeps their name on past records. An Editor given <b>All screens</b>{" "}
+          also sees the finance reports and the settings, and can add and edit there; deleting, Users, delete
+          approvals, bulk data and backups stay with the Admin. They sign out and in once for it to take effect.
         </p>
         <div className="overflow-x-auto mt-4">
           <table className="min-w-full text-sm">
@@ -93,6 +96,18 @@ export default async function UsersAdminPage() {
                     <td className="px-3 py-3">{u.username}</td>
                     <td className="px-3 py-3">
                       <RoleSelect userId={u.id} role={u.role} isSelf={isSelf} />
+                      {u.role === "EDITOR" && (
+                        <form action={setUserFullAccess} className="mt-2 flex items-center gap-2">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input type="hidden" name="fullAccess" value={(!u.fullAccess).toString()} />
+                          {u.fullAccess && (
+                            <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">All screens</span>
+                          )}
+                          <button type="submit" className="text-xs rounded px-2 py-1 border border-neutral-300 text-neutral-700 hover:bg-neutral-100">
+                            {u.fullAccess ? "Take back" : "Give all screens"}
+                          </button>
+                        </form>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <span

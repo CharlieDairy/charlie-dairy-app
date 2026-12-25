@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { auth } from "@/auth";
+import { getLiveUser, seesEverything } from "@/lib/access";
 import StatCard from "@/components/StatCard";
 import { formatRs } from "@/lib/format";
 import { getCustomersWithSales } from "@/lib/reports/milkSalesByCustomer";
@@ -23,8 +23,9 @@ export default async function CustomersPage({
   const status = params.status === "hidden" || params.status === "all" ? params.status : "active";
   const { period, from, to } = await resolvePeriod(params, "month");
 
-  const session = await auth();
-  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
+  const user = await getLiveUser();
+  const isAdmin = user?.role === "ADMIN";
+  const canEdit = seesEverything(user);
 
   const all = await getCustomersWithSales(period, from, to);
   const rows = status === "all" ? all : all.filter((c) => (status === "active" ? c.active : !c.active));
@@ -39,7 +40,7 @@ export default async function CustomersPage({
         <h1 className="text-2xl font-semibold text-neutral-900">Customers</h1>
         <div className="flex items-center gap-3">
           <Link href="/entry/milk-sale" className="link-btn link-btn-primary">+ Record a Sale</Link>
-          {isAdmin && <AddCustomerToggle />}
+          {canEdit && <AddCustomerToggle />}
         </div>
       </div>
       <p className="text-base font-semibold text-neutral-600">
@@ -70,7 +71,7 @@ export default async function CustomersPage({
         <StatCard label="Outstanding" value={formatRs(totalOutstanding)} tone={totalOutstanding > 0 ? "negative" : "positive"} />
       </div>
 
-      <CustomersTable rows={rows} isAdmin={isAdmin} />
+      <CustomersTable rows={rows} isAdmin={isAdmin} canEdit={canEdit} />
     </div>
   );
 }

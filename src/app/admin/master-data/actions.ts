@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCategoryDef } from "@/lib/masterData";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
-import { requirePermission, requireAccess, runAction } from "@/lib/access";
+import { requirePermission, requireAccess, requireManage, runAction } from "@/lib/access";
 
 export type FormState = { success: boolean; message: string } | undefined;
 
@@ -13,7 +13,7 @@ export async function updateLabel(_prev: FormState, formData: FormData): Promise
 }
 
 async function updateLabelImpl(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAccess({ admin: true });
+  await requireManage();
   const id = formData.get("id") as string | null;
   const label = (formData.get("label") as string | null)?.trim();
 
@@ -28,7 +28,7 @@ async function updateLabelImpl(_prev: FormState, formData: FormData): Promise<Fo
 }
 
 export async function toggleActive(formData: FormData): Promise<void> {
-  await requireAccess({ admin: true });
+  await requireManage();
   const id = formData.get("id") as string;
   const active = formData.get("active") === "true";
   await prisma.masterDataItem.updateMany({ where: { id }, data: { active } });

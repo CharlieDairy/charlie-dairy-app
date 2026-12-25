@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getLiveUser, hasPermission } from "@/lib/access";
+import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
 import type { PermissionModuleKey } from "@/lib/permissions";
 import ReminderList from "@/components/ReminderList";
 import { addDaysKey, buildReminders, healthPlan } from "@/lib/reminders/build";
@@ -21,11 +21,8 @@ const groups: { title: string; tiles: Tile[] }[] = [
   {
     title: "An animal",
     tiles: [
-      { href: "/entry/breeding/reproduction", label: "Heat, A.I. and PD", desc: "Heat, insemination and pregnancy check", module: "breeding" },
-      { href: "/entry/breeding/calving", label: "Calving", desc: "Record a calving and its calf", module: "breeding" },
-      { href: "/entry/health/treatment", label: "Treatment", desc: "An illness and the medicine given", module: "health" },
-      { href: "/entry/health/vaccination", label: "Vaccination", desc: "A vaccine or deworming given", module: "health" },
-      { href: "/entry/weight", label: "Weight", desc: "Record an animal's weight", module: "weight" },
+      { href: "/entry/animal", label: "Animal Event", desc: "Pick the tag: heat, A.I., pregnancy check, calving, treatment, vaccine, weight, sold or died", module: "breeding" },
+      { href: "/admin/cows/add", label: "Add Animal", desc: "A bought animal or one not yet on the list", module: "herd" },
     ],
   },
   {
@@ -90,7 +87,7 @@ export default async function TodayPage() {
           {lastOilChange ? `Last changed ${lastOilChange}.` : "No oil change recorded yet."}{" "}
           {settings.oilEveryDays ? (
             lastOilChange && `Next due ${addDaysKey(lastOilChange, settings.oilEveryDays)} (every ${settings.oilEveryDays} days).`
-          ) : isAdmin ? (
+          ) : seesEverything(user) ? (
             <>
               No reminder until you set how often, in <Link href="/admin/reminder-settings" className="font-semibold underline">Reminder Settings</Link>.
             </>

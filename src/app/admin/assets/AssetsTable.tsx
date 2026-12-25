@@ -69,7 +69,7 @@ export default function AssetsTable({ assets, isAdmin = false }: { assets: Asset
           <Link href={`/admin/assets/${a.id}`} className="text-xs rounded px-2 py-1 border border-neutral-300 text-neutral-700 hover:bg-neutral-100">
             Edit
           </Link>
-          <DeleteRowButton id={a.id} details={a.details} />
+          {isAdmin && <DeleteRowButton id={a.id} details={a.details} />}
         </div>
       ),
     },

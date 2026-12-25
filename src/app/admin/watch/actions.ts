@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { canWrite, getLiveUser, runAction, type LiveUser } from "@/lib/access";
+import { canWrite, getLiveUser, runAction, seesEverything, type LiveUser } from "@/lib/access";
 import { AccessError, ValidationError } from "@/lib/errors";
 import { reqEnum, reqId } from "@/lib/validate";
 import { runWatch } from "@/lib/watch/engine";
@@ -49,7 +49,7 @@ export async function setFindingStatus(_prev: FormState, formData: FormData): Pr
 
     const f = await prisma.watchFinding.findUnique({ where: { id } });
     if (!f) throw new ValidationError("That item no longer exists. Refresh the page.");
-    if (f.financeOnly && user.role !== "ADMIN") throw new AccessError("Only an Admin can change a finance item.");
+    if (f.financeOnly && !seesEverything(user)) throw new AccessError("Only an Admin can change a finance item.");
 
     await prisma.watchFinding.update({
       where: { id },

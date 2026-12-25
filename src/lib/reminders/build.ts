@@ -1,6 +1,7 @@
 // What the farm has to do, worked out from the records already kept. Pure (data in, list out) so the rules are tested
 // without a database. Dates are farm dates written "YYYY-MM-DD".
 
+import { animalEventHref, type AnimalEventKey } from "@/lib/animalEvents";
 import type { BreedingCode } from "@/lib/breeding/status";
 
 export type Urgency = "overdue" | "today" | "soon";
@@ -38,6 +39,7 @@ export const DEFAULT_SETTINGS: ReminderSettings = {
 };
 
 export type AnimalInput = {
+  id: string;
   tag: string;
   status: string;
   code: BreedingCode | null;
@@ -86,21 +88,22 @@ function breeding({ today, animals, settings, done, inseminationsThisMonth }: Re
   const waiting: AnimalInput[] = [];
 
   for (const a of animals) {
-    const one = (key: string, urgency: Urgency, title: string, detail: string, doneKey?: string) =>
-      out.push({ key: `${key}:${a.tag}`, topic: "Breeding", urgency, title, detail, href: BOARD, doneKey });
+    // with an event, the reminder opens that animal ready to record it
+    const one = (key: string, urgency: Urgency, title: string, detail: string, event?: AnimalEventKey, doneKey?: string) =>
+      out.push({ key: `${key}:${a.tag}`, topic: "Breeding", urgency, title, detail, href: event ? animalEventHref(a.id, event) : BOARD, doneKey });
 
     switch (a.code) {
       case "IN_HEAT":
-        one("heat", "today", `Inseminate tag ${a.tag}`, "Heat has been seen. Record the insemination with its date.");
+        one("heat", "today", `Inseminate tag ${a.tag}`, "Heat has been seen. Record the insemination with its date.", "ai");
         break;
       case "CHECK_DUE":
-        one("pd", "today", `Pregnancy check: tag ${a.tag}`, `${plural(a.days ?? 0)} since insemination.`);
+        one("pd", "today", `Pregnancy check: tag ${a.tag}`, `${plural(a.days ?? 0)} since insemination.`, "pd");
         break;
       case "CHECK_OVERDUE":
-        one("pd", "overdue", `Pregnancy check overdue: tag ${a.tag}`, `${plural(a.days ?? 0)} since insemination. Record pregnant or open.`);
+        one("pd", "overdue", `Pregnancy check overdue: tag ${a.tag}`, `${plural(a.days ?? 0)} since insemination. Record pregnant or open.`, "pd");
         break;
       case "DUE_TO_CALVE":
-        one("calving", "overdue", `Calving expected: tag ${a.tag}`, `Expected ${a.expectedCalving}. Record the calving.`);
+        one("calving", "overdue", `Calving expected: tag ${a.tag}`, `Expected ${a.expectedCalving}. Record the calving.`, "calving");
         break;
       case "WAITING_FOR_HEAT":
       case "OPEN":
@@ -118,18 +121,19 @@ function breeding({ today, animals, settings, done, inseminationsThisMonth }: Re
             when,
             `Progesterone: tag ${a.tag}`,
             `Due days ${from} to ${to} after insemination (${addDaysKey(a.lastAi.date, from)} to ${addDaysKey(a.lastAi.date, to)}), as the vet advises.`,
+            undefined,
             when === "today" ? prog : undefined,
           );
         }
         if (day >= heatWatchFrom && day <= heatWatchTo) {
-          one("return", "today", `Watch for heat again: tag ${a.tag}`, `Day ${day} after insemination. A heat now means she did not conceive.`);
+          one("return", "today", `Watch for heat again: tag ${a.tag}`, `Day ${day} after insemination. A heat now means she did not conceive.`, "heat");
         }
         break;
       }
       case "PREGNANT": {
         if (a.expectedCalving) {
           const left = daysFrom(today, a.expectedCalving);
-          if (left <= 14) one("calving", "soon", `Calving soon: tag ${a.tag}`, `Expected ${a.expectedCalving}, in ${plural(left)}.`);
+          if (left <= 14) one("calving", "soon", `Calving soon: tag ${a.tag}`, `Expected ${a.expectedCalving}, in ${plural(left)}.`, "calving");
         }
         break;
       }

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { findNavItem, visibleSections } from "@/lib/nav";
 import MobileNav from "@/components/MobileNav";
+import { homeFor } from "@/lib/modules";
 
 // a new name, so a menu remembered from the old ten sections does not leave the six all open
 const STORAGE_KEY = "charlie-menu-collapsed-v2";
@@ -90,7 +91,7 @@ export default function AppSidebar({ role }: { role: string }) {
     });
   }
 
-  const home = role === "EDITOR" ? "/entry" : "/admin";
+  const home = homeFor(role);
 
   return (
     <>

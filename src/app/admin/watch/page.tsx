@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { canWrite, getLiveUser } from "@/lib/access";
+import { canWrite, getLiveUser, seesEverything } from "@/lib/access";
+import { accessKey } from "@/lib/modules";
 import { runWatch } from "@/lib/watch/engine";
 import { aiConfigured, type Review } from "@/lib/watch/ai";
 import { CATEGORY_LABEL, type Category } from "@/lib/watch/types";
@@ -53,7 +54,8 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
   const { cat } = await searchParams;
   const user = await getLiveUser();
   if (!user) return null;
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = user.role === "ADMIN"; // the AI review is the Admin's alone
+  const seesFinance = seesEverything(user);
   const canAct = canWrite(user);
 
   const lastRun = await prisma.watchRun.findFirst({ orderBy: { startedAt: "desc" } });
@@ -61,7 +63,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
   const stale = !lastRun || nowMs() - lastRun.startedAt.getTime() > 6 * 3_600_000;
   if (stale) after(() => runWatch({ trigger: "auto" }).catch((e) => console.error("[watch] background run failed", e)));
 
-  const visible = isAdmin ? {} : { financeOnly: false };
+  const visible = seesFinance ? {} : { financeOnly: false };
   const [all, resolvedRecently, review] = await Promise.all([
     prisma.watchFinding.findMany({ where: { status: { in: ["OPEN", "ACKNOWLEDGED", "SNOOZED"] }, ...visible } }),
     prisma.watchFinding.count({ where: { status: "RESOLVED", resolvedAt: { gte: new Date(nowMs() - 7 * 86_400_000) }, ...visible } }),
@@ -214,10 +216,10 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
             <h3 className="mt-2 text-base font-semibold text-text">{f.title}</h3>
             <p className="mt-1 text-sm text-text-muted">{f.detail}</p>
             {f.suggestion && <p className="mt-2 rounded-lg bg-primary-light px-3 py-2 text-sm text-text"><b>What to do:</b> {f.suggestion}</p>}
-            <FixRow finding={f} role={user.role} />
+            <FixRow finding={f} role={accessKey(user.role, user.fullAccess)} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-text-muted">First seen {ago(f.firstSeen)} · seen in {f.seenCount} check{f.seenCount === 1 ? "" : "s"}</span>
-              <FindingActions id={f.id} status={f.status} canAct={canAct && (!f.financeOnly || isAdmin)} />
+              <FindingActions id={f.id} status={f.status} canAct={canAct && (!f.financeOnly || seesFinance)} />
             </div>
           </article>
         ))}
@@ -233,7 +235,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
                   <div className="text-sm font-medium text-text">{f.title}</div>
                   <div className="text-xs text-text-muted">{f.status === "SNOOZED" && f.snoozedUntil ? `Hidden until ${f.snoozedUntil.toISOString().slice(0, 10)}` : "Acknowledged"}{f.acknowledgedBy ? ` by ${f.acknowledgedBy}` : ""}</div>
                 </div>
-                <FindingActions id={f.id} status={f.status} canAct={canAct && (!f.financeOnly || isAdmin)} />
+                <FindingActions id={f.id} status={f.status} canAct={canAct && (!f.financeOnly || seesFinance)} />
               </div>
             ))}
           </div>

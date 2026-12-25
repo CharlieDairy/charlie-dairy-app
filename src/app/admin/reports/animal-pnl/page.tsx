@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getLiveUser } from "@/lib/access";
+import { getLiveUser, seesEverything } from "@/lib/access";
 import { formatRs } from "@/lib/format";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
@@ -29,7 +29,7 @@ function Row({ line, negative }: { line: Line; negative?: boolean }) {
 
 export default async function AnimalPnlPage({ searchParams }: { searchParams: Promise<{ cow?: string; period?: string; from?: string; to?: string }> }) {
   const user = await getLiveUser();
-  if (user?.role !== "ADMIN") redirect("/admin");
+  if (!seesEverything(user)) redirect("/admin");
 
   const params = await searchParams;
   // "life" is this page's own choice: from the animal's first record to today.
