@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatRs } from "@/lib/format";
 import { getCustomerDetail } from "@/lib/reports/milkSalesByCustomer";
+import { OPENING_DATE } from "@/lib/reports/arAging";
 import PrintButton from "../PrintButton";
 
 function fmtDate(d: Date): string {
@@ -16,15 +17,16 @@ export default async function CustomerInvoicePage({
   const { buyer } = await searchParams;
   if (!buyer) notFound();
 
-  const { sales, payments } = await getCustomerDetail(buyer);
+  const { openingBalance, sales, payments } = await getCustomerDetail(buyer);
   const totalSales = sales.reduce((sum, s) => sum + s.amount, 0);
   const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-  const outstanding = totalSales - totalPaid;
+  const outstanding = openingBalance + totalSales - totalPaid;
 
   // Combine into one chronological statement, oldest first — a running
   // ledger view rather than two separate tables (Channab frames this as
   // "invoice generation" / "payments logged against invoices").
   const lines = [
+    ...(openingBalance ? [{ date: OPENING_DATE, kind: "Brought forward" as const, detail: "Owed before 1 September 2026", amount: openingBalance }] : []),
     ...sales.map((s) => ({ date: s.date, kind: "Sale" as const, detail: `${s.litres} L${s.rate ? ` @ Rs ${s.rate.toFixed(2)}/L` : ""}`, amount: s.amount })),
     ...payments.map((p) => ({ date: p.date, kind: "Payment" as const, detail: `${p.mode}${p.notes ? ` — ${p.notes}` : ""}`, amount: -p.amount })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -89,6 +91,12 @@ export default async function CustomerInvoicePage({
 
         <div className="flex justify-end">
           <div className="w-64 text-sm">
+            {openingBalance !== 0 && (
+              <div className="flex justify-between py-1">
+                <span className="text-neutral-500">Owed before 1 Sep 2026</span>
+                <span>{formatRs(openingBalance)}</span>
+              </div>
+            )}
             <div className="flex justify-between py-1">
               <span className="text-neutral-500">Total Sales</span>
               <span>{formatRs(totalSales)}</span>

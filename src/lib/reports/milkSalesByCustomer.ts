@@ -1,5 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { periodRange, type PeriodKey } from "./herd";
+import { ageBalances, type ArAgingRow } from "./arAging";
+
+export type { ArAgingRow };
+
+/** Customer name -> what they owed before the app started billing. */
+async function openingBalances(): Promise<Map<string, number>> {
+  const rows = await prisma.customer.findMany({ where: { openingBalance: { not: null } }, select: { name: true, openingBalance: true } });
+  return new Map(rows.map((c) => [c.name, c.openingBalance ?? 0]));
+}
 
 // Sales loaded from history (see scripts/deploy/backfill-milksale-from-cash.ts
 // and the 12-month history load) carry this marker. They are real litres and
@@ -26,7 +35,7 @@ export async function getCustomerSalesSummary(period: PeriodKey = "month", from?
   const range = periodRange(period, new Date(), from, to);
   const dateFilter = { gte: range.start, lt: range.end };
 
-  const [periodSales, pricedSales, lifetimeSales, payments] = await Promise.all([
+  const [periodSales, pricedSales, lifetimeSales, payments, openings] = await Promise.all([
     prisma.milkSale.groupBy({
       by: ["buyer"],
       where: { date: dateFilter },
@@ -59,6 +68,7 @@ export async function getCustomerSalesSummary(period: PeriodKey = "month", from?
       by: ["buyer"],
       _sum: { amount: true },
     }),
+    openingBalances(),
   ]);
 
   const periodMap = new Map(periodSales.map((s) => [s.buyer, s]));
@@ -70,6 +80,9 @@ export async function getCustomerSalesSummary(period: PeriodKey = "month", from?
   // buyer with zero sales in the selected period but a real lifetime
   // balance must still appear, not just buyers active within the period.
   const allBuyers = new Set<string>([...lifetimeMap.keys(), ...paidMap.keys()]);
+  const known = new Set([...allBuyers].map((b) => b.toLowerCase()));
+  for (const name of openings.keys()) if (!known.has(name.toLowerCase())) allBuyers.add(name);
+  const openingOf = new Map([...openings].map(([name, amount]) => [name.toLowerCase(), amount]));
 
   return Array.from(allBuyers)
     .map((buyer) => {
@@ -83,7 +96,7 @@ export async function getCustomerSalesSummary(period: PeriodKey = "month", from?
         totalLitres: period?._sum.litres ?? 0,
         totalSaleAmount: period?._sum.amount ?? 0,
         totalPaid,
-        outstandingBalance: lifetimeAmount - totalPaid,
+        outstandingBalance: (openingOf.get(buyer.toLowerCase()) ?? 0) + lifetimeAmount - totalPaid,
         saleCount: period?._count._all ?? 0,
         lastSaleDate: lifetime?._max.date ?? null,
         avgRate: priced && priced.litres > 0 ? priced.amount / priced.litres : null,
@@ -108,8 +121,9 @@ export type CustomerPaymentRow = {
   notes: string | null;
 };
 
-export async function getCustomerDetail(buyer: string): Promise<{ sales: CustomerSaleRow[]; payments: CustomerPaymentRow[] }> {
-  const [sales, payments] = await Promise.all([
+export async function getCustomerDetail(buyer: string): Promise<{ openingBalance: number; sales: CustomerSaleRow[]; payments: CustomerPaymentRow[] }> {
+  const [customer, sales, payments] = await Promise.all([
+    prisma.customer.findFirst({ where: { name: { equals: buyer, mode: "insensitive" } }, select: { openingBalance: true } }),
     prisma.milkSale.findMany({
       where: { buyer, ...REAL_BILLING },
       orderBy: { date: "desc" },
@@ -121,7 +135,7 @@ export async function getCustomerDetail(buyer: string): Promise<{ sales: Custome
       select: { id: true, date: true, amount: true, mode: true, notes: true },
     }),
   ]);
-  return { sales, payments };
+  return { openingBalance: customer?.openingBalance ?? 0, sales, payments };
 }
 
 export async function getDistinctBuyers(): Promise<string[]> {
@@ -143,60 +157,17 @@ export type CustomerWithSales = {
 // same free-text-key match used everywhere else a Customer/FeedItem is
 // matched against a string field. Includes customers with zero sales
 // (a new customer added before their first sale is still a customer).
-export type ArAgingRow = {
-  buyer: string;
-  current: number;
-  days31to60: number;
-  days61to90: number;
-  over90: number;
-  total: number;
-};
-
-// Sales/payments aren't matched invoice-to-invoice (a payment is a lump sum
-// against a buyer, not tied to a specific sale) -- so aging is computed by
-// FIFO-consuming each buyer's lifetime payments against their oldest unpaid
-// sales first, the standard approach when there's no explicit invoice
-// matching. Whatever amount is left unconsumed per sale ages from that
-// sale's own date.
 export async function getArAging(asOf: Date = new Date()): Promise<ArAgingRow[]> {
-  const [sales, payments] = await Promise.all([
+  const [sales, payments, openings] = await Promise.all([
     prisma.milkSale.findMany({ where: REAL_BILLING, orderBy: { date: "asc" }, select: { buyer: true, date: true, amount: true } }),
     prisma.customerPayment.groupBy({ by: ["buyer"], _sum: { amount: true } }),
+    openingBalances(),
   ]);
-
-  const salesByBuyer = new Map<string, { date: Date; remaining: number }[]>();
-  for (const s of sales) {
-    if (!salesByBuyer.has(s.buyer)) salesByBuyer.set(s.buyer, []);
-    salesByBuyer.get(s.buyer)!.push({ date: s.date, remaining: s.amount });
-  }
-  const paidByBuyer = new Map(payments.map((p) => [p.buyer, p._sum.amount ?? 0]));
-
-  const rows: ArAgingRow[] = [];
-  for (const [buyer, saleList] of salesByBuyer) {
-    let paymentPool = paidByBuyer.get(buyer) ?? 0;
-    for (const s of saleList) {
-      if (paymentPool <= 0) break;
-      const consume = Math.min(paymentPool, s.remaining);
-      s.remaining -= consume;
-      paymentPool -= consume;
-    }
-
-    const bucket = { current: 0, days31to60: 0, days61to90: 0, over90: 0 };
-    for (const s of saleList) {
-      if (s.remaining <= 0.01) continue;
-      const ageDays = Math.floor((asOf.getTime() - s.date.getTime()) / 86_400_000);
-      if (ageDays <= 30) bucket.current += s.remaining;
-      else if (ageDays <= 60) bucket.days31to60 += s.remaining;
-      else if (ageDays <= 90) bucket.days61to90 += s.remaining;
-      else bucket.over90 += s.remaining;
-    }
-    const total = bucket.current + bucket.days31to60 + bucket.days61to90 + bucket.over90;
-    if (total > 0.01) rows.push({ buyer, ...bucket, total });
-  }
-
-  return rows.sort((a, b) => b.total - a.total);
+  return ageBalances(sales, new Map(payments.map((p) => [p.buyer, p._sum.amount ?? 0])), openings, asOf);
 }
 
+// Joins Customer master records with their sales summary, by name -- the same free-text-key match used everywhere else a
+// Customer/FeedItem is matched against a string field. Includes customers with zero sales.
 export async function getCustomersWithSales(period: PeriodKey = "month", from?: string, to?: string): Promise<CustomerWithSales[]> {
   const [customers, sales] = await Promise.all([
     prisma.customer.findMany({ orderBy: { name: "asc" } }),

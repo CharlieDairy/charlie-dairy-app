@@ -348,7 +348,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <Panel title="Receivables · current app sales" href="/admin/reports/milk-sales" icon={IconLayers} tone="green">
               <p className="text-3xl font-bold text-orange-700">{formatRs(d.receivables.reduce((n, r) => n + Math.max(0, r.balance), 0))}</p>
               <p className="text-xs text-slate-500">Across {d.receivables.filter(r => r.balance > 0).length} buyers · reconcile payment records</p>
-              <Row label="Billed" value={formatRs(d.receivables.reduce((n, r) => n + r.billed, 0))} />
+              <Row label="Billed, with amounts owed before September" value={formatRs(d.receivables.reduce((n, r) => n + r.billed, 0))} />
               <Row label="Received for these buyers" value={formatRs(d.receivables.reduce((n, r) => n + r.received, 0))} />
               <p className="text-xs text-slate-500">Historical cash-ledger backfills excluded. Due dates and invoice allocations are not recorded, so overdue ageing is unavailable.</p>
             </Panel>

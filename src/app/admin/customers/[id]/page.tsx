@@ -11,13 +11,14 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
   const customer = await prisma.customer.findUnique({ where: { id } });
   if (!customer) notFound();
 
-  const canEdit = seesEverything(await getLiveUser());
+  const user = await getLiveUser();
+  const canEdit = seesEverything(user);
 
   const detail = await getCustomerDetail(customer.name);
   const totalLitres = detail.sales.reduce((n, s) => n + s.litres, 0);
   const totalSaleAmount = detail.sales.reduce((n, s) => n + s.amount, 0);
   const totalPaid = detail.payments.reduce((n, p) => n + p.amount, 0);
-  const outstanding = totalSaleAmount - totalPaid;
+  const outstanding = detail.openingBalance + totalSaleAmount - totalPaid;
 
   return (
     <div className="flex flex-col gap-6">
@@ -31,6 +32,7 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
       <div className="bg-white border border-neutral-200 rounded-lg p-4">
         <h2 className="font-semibold text-text mb-3">Sales Summary</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          {detail.openingBalance !== 0 && <div><span className="text-neutral-500">Owed before 1 Sep 2026:</span> {formatRs(detail.openingBalance)}</div>}
           <div><span className="text-neutral-500">Total Litres:</span> {totalLitres.toLocaleString()} L</div>
           <div><span className="text-neutral-500">Total Sales:</span> {formatRs(totalSaleAmount)}</div>
           <div><span className="text-neutral-500">Total Paid:</span> {formatRs(totalPaid)}</div>
@@ -45,7 +47,7 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
       </div>
 
       {canEdit ? (
-        <EditCustomerForm customer={customer} />
+        <EditCustomerForm customer={customer} isAdmin={user?.role === "ADMIN"} />
       ) : (
         <div className="bg-white border border-neutral-200 rounded-lg p-4 text-sm">
           <p className="text-neutral-500">

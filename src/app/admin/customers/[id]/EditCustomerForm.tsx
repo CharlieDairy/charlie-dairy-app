@@ -5,7 +5,7 @@ import { updateCustomer, deleteCustomer, toggleCustomerActive, type FormState } 
 import type { Customer } from "@prisma/client";
 import { useKeptForm } from "@/components/useKeptForm";
 
-export default function EditCustomerForm({ customer }: { customer: Customer }) {
+export default function EditCustomerForm({ customer, isAdmin }: { customer: Customer; isAdmin: boolean }) {
   const [state, formAction, isPending] = useKeptForm<FormState>(updateCustomer, undefined);
   const [deleteState, deleteAction, isDeleting] = useActionState<FormState, FormData>(deleteCustomer, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -35,6 +35,12 @@ export default function EditCustomerForm({ customer }: { customer: Customer }) {
             <label htmlFor="paymentTerms" className="text-sm font-medium text-neutral-700">Payment Terms</label>
             <input id="paymentTerms" name="paymentTerms" defaultValue={customer.paymentTerms ?? ""} placeholder="e.g. Weekly, Net 7, Cash on delivery" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
           </div>
+          {isAdmin && (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="openingBalance" className="text-sm font-medium text-neutral-700">Owed before 1 Sep 2026 (Rs)</label>
+              <input id="openingBalance" name="openingBalance" type="number" step="1" defaultValue={customer.openingBalance ?? ""} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <label htmlFor="agreedRate" className="text-sm font-medium text-neutral-700">Agreed Rate (Rs/L)</label>
             <input id="agreedRate" name="agreedRate" type="number" step="0.01" min="0" defaultValue={customer.agreedRate ?? ""} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />

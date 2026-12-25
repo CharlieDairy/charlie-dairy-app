@@ -739,6 +739,8 @@ model Customer {
   address       String?
   paymentTerms  String?
   agreedRate    Float?
+  /// owed on 31 August 2026, before the app started billing; not a sale, only added to what they owe
+  openingBalance Float?
   active        Boolean  @default(true)
   notes         String?
   createdAt     DateTime @default(now())

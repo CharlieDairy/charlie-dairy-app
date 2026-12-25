@@ -45,9 +45,15 @@ export async function updateCustomer(_prev: FormState, formData: FormData): Prom
 }
 
 async function updateCustomerImpl(formData: FormData): Promise<FormState> {
-  await requireManage();
+  const user = await requireManage();
   const id = reqId(formData, "id", "Customer");
-  const data = readCustomer(formData);
+  // what a customer owed before the app is money on the books: only the Admin changes it
+  const data = {
+    ...readCustomer(formData),
+    ...(user.role === "ADMIN" && formData.has("openingBalance")
+      ? { openingBalance: optNum(formData, "openingBalance", "Owed before 1 September", { min: -10_000_000, max: 10_000_000 }) }
+      : {}),
+  };
 
   const existing = await prisma.customer.findUnique({ where: { id } });
   if (!existing) return { success: false, message: "Customer not found." };
@@ -85,6 +91,8 @@ async function updateCustomerImpl(formData: FormData): Promise<FormState> {
   revalidatePath(`/admin/customers/${id}`);
   revalidatePath("/entry/milk-sale");
   revalidatePath("/admin/reports/milk-sales");
+  revalidatePath("/admin/reports/ar-aging");
+  revalidatePath("/admin");
   return {
     success: true,
     message: renamed ? `Customer renamed to "${data.name}" and their sales history was carried over.` : "Customer updated.",
@@ -120,6 +128,9 @@ async function deleteCustomerImpl(formData: FormData): Promise<FormState> {
     prisma.milkSale.count({ where: { buyer: { equals: customer.name, mode: "insensitive" } } }),
     prisma.customerPayment.count({ where: { buyer: { equals: customer.name, mode: "insensitive" } } }),
   ]);
+  if (customer.openingBalance) {
+    throw new ValidationError(`"${customer.name}" still has an amount owed from before September on record. Use "Hide Customer" instead.`);
+  }
   if (sales + payments > 0) {
     throw new ValidationError(
       `"${customer.name}" has ${sales} sale${sales === 1 ? "" : "s"} and ${payments} payment${payments === 1 ? "" : "s"} on record, so it can't be deleted. Use "Hide Customer" instead to keep the history.`

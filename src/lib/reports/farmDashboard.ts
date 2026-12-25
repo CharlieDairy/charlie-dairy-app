@@ -19,7 +19,7 @@ export async function getFarmDashboard(params: { period?: string; from?: string;
   // period's "to" date is in the future.
   const seriesStart = range.start < start ? range.start : start;
   const seriesEnd = range.end > end ? range.end : end;
-  const [app, cows, milk, sales, payments, cash, feed, vaccinations, treatments, lastMilk] = await Promise.all([
+  const [app, cows, milk, sales, payments, cash, feed, vaccinations, treatments, lastMilk, openings] = await Promise.all([
     loadAppBooks(),
     prisma.cow.findMany({ select: { id: true, tag: true, gender: true, status: true, breed: true, dateOfBirth: true, expectedCalving: true, nextAiDate: true } }),
     prisma.milkingRecord.findMany({ where: { date: { gte: seriesStart, lt: seriesEnd } }, select: { cowId: true, date: true, shift: true, litres: true } }),
@@ -30,6 +30,7 @@ export async function getFarmDashboard(params: { period?: string; from?: string;
     prisma.vaccinationRecord.findMany({ select: { cowId: true, vaccineName: true, date: true, nextDueDate: true } }),
     prisma.treatmentRecord.findMany({ where: { date: { gte: new Date(dateBounds(today).start.getTime() - 29 * 86400000), lt: dateBounds(today).end } }, select: { cowId: true } }),
     prisma.milkingRecord.findFirst({ where: { date: { lt: end } }, orderBy: { date: "desc" }, select: { date: true } }),
+    prisma.customer.findMany({ where: { openingBalance: { not: null } }, select: { name: true, openingBalance: true } }),
   ]);
   const active = cows.filter(c => ["MILKING", "DRY", "HEIFER", "CALF"].includes(c.status));
   const activeIds = new Set(active.map(c => c.id));
@@ -70,6 +71,8 @@ export async function getFarmDashboard(params: { period?: string; from?: string;
   const billed = new Map<string, number>(), received = new Map<string, number>();
   for (const s of sales.filter(s => s.enteredBy !== "Backfill (cash ledger)" && s.buyer.trim())) billed.set(s.buyer, (billed.get(s.buyer) ?? 0) + s.amount);
   for (const p of payments) received.set(p.buyer, (received.get(p.buyer) ?? 0) + p.amount);
+  // what was owed before the app started billing is owed all the same
+  for (const c of openings) billed.set(c.name, (billed.get(c.name) ?? 0) + (c.openingBalance ?? 0));
   const receivables = [...billed].map(([buyer, amount]) => ({ buyer, billed: amount, received: received.get(buyer) ?? 0, balance: amount - (received.get(buyer) ?? 0) }));
   const nowStart = dateBounds(today).start;
   const horizon = new Date(nowStart.getTime() + 30 * 86400000);

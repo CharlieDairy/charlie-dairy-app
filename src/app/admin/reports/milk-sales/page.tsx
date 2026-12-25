@@ -186,6 +186,9 @@ export default async function MilkSalesPage({
       {detail && params.buyer && (
         <Card>
           <h2 className="font-semibold text-text mb-3">{params.buyer} — Payments</h2>
+          {detail.openingBalance !== 0 && (
+            <p className="mb-2 text-sm text-neutral-600">Owed before 1 September 2026: <b>{formatRs(detail.openingBalance)}</b>. Payments clear this first.</p>
+          )}
           <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead>
               <tr className="text-xs text-neutral-500">
