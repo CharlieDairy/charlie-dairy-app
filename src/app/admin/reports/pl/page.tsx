@@ -3,26 +3,14 @@ import { getMonthlyPnl, type MonthlyPnl } from "@/lib/reports/pnl";
 import { formatRs } from "@/lib/format";
 import { compare } from "@/lib/compare";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
-import { inSelection, parsePnlSelection, priorSelection, selectionLabel, selectionQuery, ytdMonth, type PnlSelection } from "@/lib/reports/pnlPeriod";
+import { inSelection, parsePnlSelection, priorSelection, selectionLabel, selectionQuery } from "@/lib/reports/pnlPeriod";
+import YearMonthBar from "@/components/YearMonthBar";
 import { operatingTotals } from "@/lib/reports/pnlOperating";
 import { isFeedCategory } from "@/lib/accounting/cashClass";
 import TrendStat from "@/components/TrendStat";
 import StatCard from "@/components/StatCard";
 
 const R = "px-3 py-2 text-right";
-const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function Pill({ to, active, children }: { to: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={to}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs ${active ? "bg-primary text-white border-primary" : "border-border text-text-muted hover:bg-primary-light"}`}
-    >
-      {children}
-    </Link>
-  );
-}
-
 const sum = (months: MonthlyPnl[], f: (m: MonthlyPnl) => number) => months.reduce((n, m) => n + f(m), 0);
 const totals = (months: MonthlyPnl[]) => ({
   revenue: sum(months, (m) => m.revenue),
@@ -76,8 +64,6 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
   const p = totals(priorMonths);
   const review = shown.reduce((n, m) => n + Math.abs(m.byClass.REVIEW), 0);
   const label = selectionLabel(sel, today);
-  const year = sel.year;
-  const link = (s: PnlSelection) => selectionQuery(s);
 
   const op = operatingTotals(shown);
   const opBefore = operatingTotals(priorMonths);
@@ -115,28 +101,7 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
         Both the petty cash book and the Meezan bank account are included, so Engro milk receipts paid by bank are counted. Bank-to-petty-cash transfers are not income or cost.
       </p>
 
-      {/* Year, then whole year / year to date / one month */}
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-white p-3">
-        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-          <span className="hidden md:inline text-xs font-semibold text-text-muted w-12 shrink-0">YEAR</span>
-          <Pill to={link({ range: "all", year: null, month: null })} active={sel.range === "all"}>All years</Pill>
-          {years.map((y) => (
-            <Pill key={y} to={link({ range: "whole", year: y, month: null })} active={year === y}>{y}</Pill>
-          ))}
-        </div>
-        {year !== null && (
-          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-            <span className="hidden md:inline text-xs font-semibold text-text-muted w-12 shrink-0">WITHIN</span>
-            <Pill to={link({ range: "whole", year, month: null })} active={sel.range === "whole"}>Whole year</Pill>
-            <Pill to={link({ range: "ytd", year, month: null })} active={sel.range === "ytd"}>Year to date (Jan–{MONTH_SHORT[ytdMonth(today) - 1]})</Pill>
-            {MONTH_SHORT.map((m, i) => (
-              <Pill key={m} to={link({ range: "month", year, month: i + 1 })} active={sel.range === "month" && sel.month === i + 1}>
-                <span className={haveData.has(`${year}-${String(i + 1).padStart(2, "0")}`) ? "" : "opacity-40"}>{m}</span>
-              </Pill>
-            ))}
-          </div>
-        )}
-      </div>
+      <YearMonthBar selection={sel} years={years} haveData={haveData} today={today} />
 
       {/* Operating P&L: animal and calf sales left out of revenue, every operating cost kept */}
       <section className="flex flex-col gap-4 rounded-xl border-2 border-green-200 bg-green-50/40 p-4">
@@ -278,7 +243,7 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
               const [y, mo] = m.month.split("-").map(Number);
               return (
                 <tr key={m.month} className="border-t border-neutral-100">
-                  <td className="px-3 py-2"><Link href={link({ range: "month", year: y, month: mo })} className="link-btn">{m.month}</Link></td>
+                  <td className="px-3 py-2"><Link href={selectionQuery({ range: "month", year: y, month: mo })} className="link-btn">{m.month}</Link></td>
                   <td className={R}>{formatRs(m.byClass.MILK_SALES)}</td>
                   <td className={R}>{formatRs(m.byClass.LIVESTOCK_SALES)}</td>
                   <td className={R}>{formatRs(m.byClass.OTHER_INCOME)}</td>

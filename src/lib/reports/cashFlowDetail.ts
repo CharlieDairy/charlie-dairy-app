@@ -9,6 +9,8 @@ export type CashFlowSelection = {
   year: number | null;
   /** 1-12, only with a year. */
   month: number | null;
+  /** year to date: only months 1 to this one (used when month is null) */
+  upToMonth?: number | null;
 };
 
 export type CostPoint = {
@@ -62,7 +64,8 @@ export async function getCashFlowDetail(sel: CashFlowSelection): Promise<CashFlo
   const inSel = (d: Date) => {
     if (sel.year === null) return true;
     if (d.getUTCFullYear() !== sel.year) return false;
-    return sel.month === null || d.getUTCMonth() + 1 === sel.month;
+    if (sel.month !== null) return d.getUTCMonth() + 1 === sel.month;
+    return !sel.upToMonth || d.getUTCMonth() + 1 <= sel.upToMonth;
   };
 
   let cashIn = 0, cashOut = 0, operating = 0, investing = 0, financing = 0, transfers = 0, openingCash = 0, entries = 0;
@@ -75,7 +78,7 @@ export async function getCashFlowDetail(sel: CashFlowSelection): Promise<CashFlo
     const days = new Date(Date.UTC(sel.year, sel.month, 0)).getUTCDate();
     for (let d = 1; d <= days; d++) buckets.set(pad(d), { label: String(d), running: 0, capital: 0, partners: 0 });
   } else if (sel.year !== null) {
-    for (let m = 1; m <= 12; m++) buckets.set(pad(m), { label: MONTH_SHORT[m - 1], running: 0, capital: 0, partners: 0 });
+    for (let m = 1; m <= (sel.upToMonth ?? 12); m++) buckets.set(pad(m), { label: MONTH_SHORT[m - 1], running: 0, capital: 0, partners: 0 });
   }
 
   for (const r of rows) {
@@ -144,7 +147,8 @@ export async function getCashFlowDetail(sel: CashFlowSelection): Promise<CashFlo
       to = `${sel.year}-${pad(sel.month)}-${pad(new Date(Date.UTC(sel.year, sel.month, 0)).getUTCDate())}`;
     } else {
       from = `${sel.year}-01-01`;
-      to = `${sel.year}-12-31`;
+      const lastMonth = sel.upToMonth ?? 12;
+      to = `${sel.year}-${pad(lastMonth)}-${pad(new Date(Date.UTC(sel.year, lastMonth, 0)).getUTCDate())}`;
     }
   }
 

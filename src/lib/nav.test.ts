@@ -2,19 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { NAV_SECTIONS, findNavItem, hiddenScreens, visibleSections } from "./nav";
+import { NAV_SECTIONS, findNavItem, hiddenScreens, pagesOf, reportGroups, visibleSections } from "./nav";
 
 const items = NAV_SECTIONS.flatMap((s) => s.items);
 const app = path.join(process.cwd(), "src", "app");
-const menu = (role: string) => visibleSections(role).flatMap((s) => s.items.map((i) => i.href));
+const menu = (role: string) => visibleSections(role).flatMap((s) => s.items.flatMap(pagesOf));
+const pagesListed = items.flatMap(pagesOf);
 
 test("the menu has six items", () => {
   assert.deepEqual(visibleSections("ADMIN").map((s) => s.label), ["Today", "Animals", "Stock", "Money", "Reports", "Settings"]);
 });
 
 test("every menu entry points at a real page, once", () => {
-  assert.equal(new Set(items.map((i) => i.href)).size, items.length);
-  for (const i of items) assert.ok(existsSync(path.join(app, i.href, "page.tsx")), i.href);
+  assert.equal(new Set(pagesListed).size, pagesListed.length);
+  for (const p of pagesListed) assert.ok(existsSync(path.join(app, p, "page.tsx")), p);
 });
 
 test("every screen under /admin and /entry is in the menu or in the hidden list", () => {
@@ -27,7 +28,7 @@ test("every screen under /admin and /entry is in the menu or in the hidden list"
       .map((f) => "/" + f.slice(0, -"/page.tsx".length)),
   );
   pages.push("/admin", "/entry");
-  for (const p of pages) if (!inner.includes(p)) assert.ok(items.some((i) => i.href === p), `${p} is not reachable`);
+  for (const p of pages) if (!inner.includes(p)) assert.ok(pagesListed.includes(p), `${p} is not reachable`);
 });
 
 test("hidden screens stay out of the menu and are listed for those who may open them", () => {
@@ -48,7 +49,19 @@ test("View Only and Partner get no entry forms", () => {
   for (const role of ["VIEWER", "PARTNER"]) assert.ok(menu(role).every((p) => !p.startsWith("/entry")), role);
 });
 
+test("reports are three menu entries, each with only the tabs the role may open", () => {
+  assert.deepEqual(visibleSections("ADMIN").find((s) => s.label === "Reports")!.items.map((i) => i.label), ["Milk Reports", "Herd Reports", "Finance Reports"]);
+  const finance = (role: string) => reportGroups(role).find((g) => g.label === "Finance Reports")!.tabs.map((t) => t.label);
+  assert.equal(finance("ADMIN").length, 6);
+  assert.deepEqual(finance("EDITOR"), ["Expenses", "Customers Owe"]);
+  assert.ok(!finance("PARTNER").includes("By Animal"));
+  const editorEntry = visibleSections("EDITOR").flatMap((s) => s.items).find((i) => i.label === "Finance Reports")!;
+  assert.equal(editorEntry.href, "/admin/reports/expense-breakdown");
+});
+
 test("a page belongs to its most specific menu entry", () => {
+  assert.equal(findNavItem("/admin/reports/cashflow")?.item.label, "Finance Reports");
+  assert.equal(findNavItem("/admin/reports/health")?.item.label, "Herd Reports");
   assert.equal(findNavItem("/admin/cows/add")?.item.label, "Add Animal");
   assert.equal(findNavItem("/admin/cows/123")?.item.label, "Herd List");
   assert.equal(findNavItem("/admin/health/medicines/stock")?.section.label, "Stock");

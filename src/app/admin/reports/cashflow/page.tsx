@@ -5,27 +5,11 @@ import { formatRs } from "@/lib/format";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import StatCard from "@/components/StatCard";
 import CostChart from "./CostChart";
+import YearMonthBar from "@/components/YearMonthBar";
+import { parsePnlSelection, selectionLabel, selectionQuery, ytdMonth } from "@/lib/reports/pnlPeriod";
 
 const R = "px-3 py-2 text-right";
 const tone = (n: number) => (n >= 0 ? "text-green-700" : "text-red-600");
-const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const MONTH_SHORT = MONTH_LONG.map((m) => m.slice(0, 3));
-
-function href(year: number | null, month: number | null) {
-  if (year === null) return "?year=all";
-  return month === null ? `?year=${year}` : `?year=${year}&month=${month}`;
-}
-
-function Pill({ to, active, children }: { to: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={to}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs ${active ? "bg-primary text-white border-primary" : "border-border text-text-muted hover:bg-primary-light"}`}
-    >
-      {children}
-    </Link>
-  );
-}
 
 function Breakdown({ title, subtitle, groups, total, accent }: { title: string; subtitle: string; groups: CategoryGroup[]; total: number; accent: string }) {
   return (
@@ -69,19 +53,22 @@ function Breakdown({ title, subtitle, groups, total, accent }: { title: string; 
   );
 }
 
-export default async function CashFlowPage({ searchParams }: { searchParams: Promise<{ year?: string; month?: string }> }) {
+export default async function CashFlowPage({ searchParams }: { searchParams: Promise<{ year?: string; month?: string; range?: string }> }) {
   const params = await searchParams;
-  const thisYear = Number(farmDateKey().slice(0, 4));
-  const year = params.year === "all" ? null : /^\d{4}$/.test(params.year ?? "") ? Number(params.year) : thisYear;
-  const monthNum = Number(params.month);
-  const month = year !== null && Number.isInteger(monthNum) && monthNum >= 1 && monthNum <= 12 ? monthNum : null;
+  const today = farmDateKey();
+  const thisYear = Number(today.slice(0, 4));
+  const sel = parsePnlSelection(params, today);
+  const { year, month } = sel;
+  const upToMonth = sel.range === "ytd" ? ytdMonth(today) : null;
+  const monthLink = (y: number, m: number) => selectionQuery({ range: "month", year: y, month: m });
 
-  const [monthly, detail] = await Promise.all([getMonthlyCashFlow(), getCashFlowDetail({ year, month })]);
+  const [monthly, detail] = await Promise.all([getMonthlyCashFlow(), getCashFlowDetail({ year, month, upToMonth })]);
   const years = detail.years.includes(thisYear) ? detail.years : [...detail.years, thisYear].sort();
-  const shownMonths = year === null ? monthly : monthly.filter((m) => m.month.startsWith(`${year}-`));
+  const shownMonths =
+    year === null ? monthly : monthly.filter((m) => m.month.startsWith(`${year}-`) && (upToMonth === null || Number(m.month.slice(5, 7)) <= upToMonth));
   const haveData = new Set(monthly.map((m) => m.month));
 
-  const periodLabel = year === null ? "All years" : month === null ? String(year) : `${MONTH_LONG[month - 1]} ${year}`;
+  const periodLabel = selectionLabel(sel, today);
   const registerHref = detail.from && detail.to ? `/admin/reports/cash-register?period=custom&from=${detail.from}&to=${detail.to}` : "/admin/reports/cash-register";
 
   return (
@@ -94,27 +81,7 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
         </p>
       </div>
 
-      {/* Year and month */}
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-white p-3">
-        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-          <span className="hidden md:inline text-xs font-semibold text-text-muted w-12 shrink-0">YEAR</span>
-          <Pill to={href(null, null)} active={year === null}>All years</Pill>
-          {years.map((y) => (
-            <Pill key={y} to={href(y, null)} active={year === y}>{y}</Pill>
-          ))}
-        </div>
-        {year !== null && (
-          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-            <span className="hidden md:inline text-xs font-semibold text-text-muted w-12 shrink-0">MONTH</span>
-            <Pill to={href(year, null)} active={month === null}>Whole year</Pill>
-            {MONTH_SHORT.map((label, i) => (
-              <Pill key={label} to={href(year, i + 1)} active={month === i + 1}>
-                <span className={haveData.has(`${year}-${String(i + 1).padStart(2, "0")}`) ? "" : "opacity-40"}>{label}</span>
-              </Pill>
-            ))}
-          </div>
-        )}
-      </div>
+      <YearMonthBar selection={sel} years={years} haveData={haveData} today={today} />
 
       {/* Summary */}
       <div>
@@ -182,7 +149,7 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
                 return (
                   <tr key={m.month} className={`border-t border-neutral-100 ${active ? "bg-green-50" : ""}`}>
                     <td className="px-3 py-2">
-                      <Link href={href(y, mo)} className="link-btn">{m.month}</Link>
+                      <Link href={monthLink(y, mo)} className="link-btn">{m.month}</Link>
                     </td>
                     <td className={`${R} text-green-700`}>{formatRs(m.cashIn)}</td>
                     <td className={`${R} text-red-600`}>{formatRs(m.cashOut)}</td>

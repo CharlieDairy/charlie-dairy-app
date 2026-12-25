@@ -90,5 +90,5 @@ export async function buildCoverage() {
 
 /** What the app has, by menu section, so the AI can say what is missing without guessing. */
 export function capabilityMap(): string {
-  return NAV_SECTIONS.map((s) => `${s.label}: ${s.items.map((i) => i.label).join(", ")}`).join("\n");
+  return NAV_SECTIONS.map((s) => `${s.label}: ${s.items.map((i) => (i.tabs ? `${i.label} (${i.tabs.map((t) => t.label).join(", ")})` : i.label)).join(", ")}`).join("\n");
 }

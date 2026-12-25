@@ -85,3 +85,19 @@ export function selectionQuery(sel: PnlSelection): string {
       return `?year=${sel.year}&month=${sel.month}`;
   }
 }
+
+/** The first and last calendar day (YYYY-MM-DD) a selection covers. */
+export function selectionRange(sel: PnlSelection, todayKey: string): { from: string; to: string } {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const lastDay = (y: number, m: number) => `${y}-${pad(m)}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+  switch (sel.range) {
+    case "all":
+      return { from: "2000-01-01", to: "2099-12-31" };
+    case "whole":
+      return { from: `${sel.year}-01-01`, to: `${sel.year}-12-31` };
+    case "ytd":
+      return { from: `${sel.year}-01-01`, to: lastDay(sel.year, ytdMonth(todayKey)) };
+    case "month":
+      return { from: `${sel.year}-${pad(sel.month)}-01`, to: lastDay(sel.year, sel.month) };
+  }
+}

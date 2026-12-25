@@ -1,26 +1,34 @@
 import StatCard from "@/components/StatCard";
 import { formatRs } from "@/lib/format";
 import { getExpenseBreakdown } from "@/lib/reports/expenses";
-import { resolvePeriod } from "@/lib/period";
-import PeriodBar from "@/components/PeriodBar";
+import { prisma } from "@/lib/prisma";
+import { farmDateKey } from "@/lib/reports/dashboardMetrics";
+import { parsePnlSelection, selectionLabel, selectionRange } from "@/lib/reports/pnlPeriod";
+import YearMonthBar from "@/components/YearMonthBar";
 
 export default async function ExpenseBreakdownPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ year?: string; month?: string; range?: string }>;
 }) {
-  const params = await searchParams;
-  const { period, from, to } = await resolvePeriod(params, "month");
+  const today = farmDateKey();
+  const sel = parsePnlSelection(await searchParams, today);
+  const { from, to } = selectionRange(sel, today);
 
-  const { total, categories, notExpense } = await getExpenseBreakdown(period, from, to);
+  const [{ total, categories, notExpense }, dates] = await Promise.all([
+    getExpenseBreakdown("custom", from, to),
+    prisma.cashTransaction.findMany({ select: { date: true }, distinct: ["date"] }),
+  ]);
+  const haveData = new Set(dates.map((d) => d.date.toISOString().slice(0, 7)));
+  const years = [...new Set([...dates.map((d) => d.date.getUTCFullYear()), Number(today.slice(0, 4))])].sort();
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold text-neutral-900">Expense Breakdown</h1>
       <p className="text-base font-semibold text-neutral-600">
-        What it cost to run the farm in this period, by category (cash basis: counted when paid). Capital spending and money sent to the partners are not running costs, so they are listed separately below.
+        What it cost to run the farm, {selectionLabel(sel, today)}, by category (cash basis: counted when paid). Capital spending and money sent to the partners are not running costs, so they are listed separately below.
       </p>
-      <PeriodBar period={period} from={from} to={to} />
+      <YearMonthBar selection={sel} years={years} haveData={haveData} today={today} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Operating cost" value={formatRs(total)} />
@@ -45,7 +53,7 @@ export default async function ExpenseBreakdownPage({
                 <td className="px-3 py-2 text-right text-neutral-500">{c.pctOfTotal.toFixed(1)}%</td>
                 <td className="px-3 py-2">
                   <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-amber-600 rounded-full" style={{ width: `${c.pctOfTotal}%` }} />
+                    <div className="h-full bg-amber-600 rounded-full" style={{ width: `${Math.max(0, Math.min(100, c.pctOfTotal))}%` }} />
                   </div>
                 </td>
               </tr>

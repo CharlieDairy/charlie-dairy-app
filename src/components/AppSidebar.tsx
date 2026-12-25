@@ -123,7 +123,7 @@ export default function AppSidebar({ role }: { role: string }) {
                 {isOpen && (
                   <div className="ml-[22px] mt-0.5 flex flex-col border-l border-white/15 pl-2">
                     {s.items.map((item, i) => {
-                      const active = current?.item.href === item.href;
+                      const active = current?.item.label === item.label;
                       return (
                         <div key={item.href} className="flex flex-col">
                           {item.group && item.group !== s.items[i - 1]?.group && (

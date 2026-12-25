@@ -199,7 +199,7 @@ export default function MobileNav({ role }: { role: string }) {
                             {item.group && item.group !== s.items[i - 1]?.group && (
                               <span className="pb-0.5 pl-6 pt-2 text-[10px] font-semibold uppercase tracking-wider text-green-300/80">{item.group}</span>
                             )}
-                            <Link href={item.href} aria-current={current?.item.href === item.href ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg pl-6 pr-3 text-[15px] active:bg-white/10 ${current?.item.href === item.href ? "bg-white/15 font-semibold" : "text-green-50"}`}>
+                            <Link href={item.href} aria-current={current?.item.label === item.label ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg pl-6 pr-3 text-[15px] active:bg-white/10 ${current?.item.label === item.label ? "bg-white/15 font-semibold" : "text-green-50"}`}>
                               {item.label}
                             </Link>
                           </div>

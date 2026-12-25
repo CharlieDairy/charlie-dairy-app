@@ -7,6 +7,8 @@ export type NavItem = {
   group?: string;
   /** left out of the menu (not in use); still opens, and is listed on the Hidden Screens page */
   hidden?: boolean;
+  /** reports shown together: one menu entry, each report a tab across the top of the page */
+  tabs?: { href: string; label: string }[];
 };
 // `key` only names the menu item (icon, open/closed state). Who may open a page is decided by modules.ts.
 export type NavSection = { key: string; label: string; items: NavItem[] };
@@ -75,18 +77,36 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "reports",
     label: "Reports",
     items: [
-      { href: "/admin/reports/herd", label: "Milk by Cow", group: "Milk" },
-      { href: "/admin/reports/milk-analytics", label: "Milk Analytics", group: "Milk" },
-      { href: "/admin/reports/reconciliation", label: "Milk Reconciliation", group: "Milk" },
-      { href: "/admin/reports/breeding", label: "Breeding", group: "Herd" },
-      { href: "/admin/reports/health", label: "Health", group: "Herd" },
-      { href: "/admin/reports/weight", label: "Weight", group: "Herd" },
-      { href: "/admin/reports/pl", label: "Profit and Loss", group: "Finance" },
-      { href: "/admin/reports/cashflow", label: "Cash Flow", group: "Finance" },
-      { href: "/admin/reports/balance-sheet", label: "Balance Sheet", group: "Finance" },
-      { href: "/admin/reports/expense-breakdown", label: "Expense Breakdown", group: "Finance" },
-      { href: "/admin/reports/animal-pnl", label: "Animal Profit and Loss", group: "Finance" },
-      { href: "/admin/reports/ar-aging", label: "Money Owed by Customers", group: "Finance" },
+      {
+        href: "/admin/reports/herd",
+        label: "Milk Reports",
+        tabs: [
+          { href: "/admin/reports/herd", label: "By Cow" },
+          { href: "/admin/reports/milk-analytics", label: "Analytics" },
+          { href: "/admin/reports/reconciliation", label: "Reconciliation" },
+        ],
+      },
+      {
+        href: "/admin/reports/breeding",
+        label: "Herd Reports",
+        tabs: [
+          { href: "/admin/reports/breeding", label: "Breeding" },
+          { href: "/admin/reports/health", label: "Health" },
+          { href: "/admin/reports/weight", label: "Weight" },
+        ],
+      },
+      {
+        href: "/admin/reports/pl",
+        label: "Finance Reports",
+        tabs: [
+          { href: "/admin/reports/pl", label: "Profit and Loss" },
+          { href: "/admin/reports/cashflow", label: "Cash Flow" },
+          { href: "/admin/reports/balance-sheet", label: "Balance Sheet" },
+          { href: "/admin/reports/expense-breakdown", label: "Expenses" },
+          { href: "/admin/reports/animal-pnl", label: "By Animal" },
+          { href: "/admin/reports/ar-aging", label: "Customers Owe" },
+        ],
+      },
     ],
   },
   {
@@ -126,18 +146,42 @@ export function isWithin(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+/** Every page a menu entry leads to: itself, or each of its report tabs. */
+export const pagesOf = (item: NavItem): string[] => item.tabs?.map((t) => t.href) ?? [item.href];
+
 /** The menu item a page belongs to (the most specific one), or undefined. */
 export function findNavItem(pathname: string): { section: NavSection; item: NavItem } | undefined {
-  return NAV_SECTIONS.flatMap((section) => section.items.map((item) => ({ section, item })))
-    .filter(({ item }) => isWithin(pathname, item.href))
-    .sort((a, b) => b.item.href.length - a.item.href.length)[0];
+  return NAV_SECTIONS.flatMap((section) => section.items.flatMap((item) => pagesOf(item).map((page) => ({ section, item, page }))))
+    .filter(({ page }) => isWithin(pathname, page))
+    .sort((a, b) => b.page.length - a.page.length)[0];
+}
+
+/** A menu entry as this role sees it: only the tabs it may open, and leading to the first of them. */
+function forRole(role: string, item: NavItem): NavItem | null {
+  if (!item.tabs) return roleCanOpenPath(role, item.href) ? item : null;
+  const tabs = item.tabs.filter((t) => roleCanOpenPath(role, t.href));
+  return tabs.length ? { ...item, href: tabs[0].href, tabs } : null;
+}
+
+/** The tab rows of the report pages, as this role sees them. */
+export function reportGroups(role: string): { label: string; tabs: { href: string; label: string }[] }[] {
+  return NAV_SECTIONS.flatMap((s) => s.items)
+    .filter((i) => i.tabs)
+    .flatMap((i) => {
+      const seen = forRole(role, i);
+      return seen?.tabs ? [{ label: seen.label, tabs: seen.tabs }] : [];
+    });
 }
 
 // The menu for a role: every page the role may actually open (see roleCanOpenPath in modules.ts), without the hidden
 // ones; empty sections drop out. The Farm Manager's home is "Today", so they get no Dashboard link.
 export function visibleSections(role: string): NavSection[] {
-  const listed = (i: NavItem) => !i.hidden && roleCanOpenPath(role, i.href) && !(role === "EDITOR" && i.href === "/admin");
-  return NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter(listed) })).filter((s) => s.items.length > 0);
+  const listed = (i: NavItem) => {
+    if (i.hidden || (role === "EDITOR" && i.href === "/admin")) return [];
+    const seen = forRole(role, i);
+    return seen ? [seen] : [];
+  };
+  return NAV_SECTIONS.map((s) => ({ ...s, items: s.items.flatMap(listed) })).filter((s) => s.items.length > 0);
 }
 
 /** Screens left out of the menu that this role may still open. */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inSelection, parsePnlSelection, priorSelection, selectionLabel, selectionQuery } from "./pnlPeriod";
+import { inSelection, parsePnlSelection, priorSelection, selectionLabel, selectionQuery, selectionRange } from "./pnlPeriod";
 
 const TODAY = "2026-10-29";
 const months = (sel: ReturnType<typeof parsePnlSelection>) =>
@@ -53,4 +53,12 @@ test("labels and links read back the same selection", () => {
     const sel = parsePnlSelection(Object.fromEntries(new URLSearchParams(q)), TODAY);
     assert.equal(selectionQuery(sel), `?${q}`);
   }
+});
+
+test("a selection covers whole calendar days", () => {
+  const today = "2026-12-25";
+  assert.deepEqual(selectionRange(parsePnlSelection({ year: "2026", month: "2" }, today), today), { from: "2026-02-01", to: "2026-02-28" });
+  assert.deepEqual(selectionRange(parsePnlSelection({ year: "2025" }, today), today), { from: "2025-01-01", to: "2025-12-31" });
+  assert.deepEqual(selectionRange(parsePnlSelection({ year: "2025", range: "ytd" }, today), "2026-04-10"), { from: "2025-01-01", to: "2025-04-30" });
+  assert.equal(selectionRange(parsePnlSelection({ year: "all" }, today), today).from, "2000-01-01");
 });
