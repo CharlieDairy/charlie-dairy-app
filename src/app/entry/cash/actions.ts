@@ -101,6 +101,7 @@ async function updateCashEntryImpl(formData: FormData): Promise<FormState> {
 
   const existing = await prisma.cashTransaction.findUnique({ where: { id } });
   if (!existing) return { success: false, message: "Entry not found." };
+  if (existing.billId && direction !== "OUT") throw new ValidationError("This entry pays a bill, so it has to stay money paid out.");
 
   const amountIn = direction === "IN" ? amount : 0;
   const amountOut = direction === "OUT" ? amount : 0;

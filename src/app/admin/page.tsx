@@ -185,7 +185,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             {operations && canWrite && <Link href="/entry/milking" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">Record milk</Link>}
             {operations && canWrite && <Link href="/admin/cows/add" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">+ Animal</Link>}
             {operations && <Link href="/admin/reports/breeding" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">Breeding</Link>}
-            {canWrite && <Link href="/entry/cash" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">Expense</Link>}
+            {canWrite && <Link href="/entry/money" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">Expense</Link>}
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/10 px-4 py-3">

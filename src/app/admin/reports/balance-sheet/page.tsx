@@ -45,8 +45,10 @@ export default async function BalanceSheetPage() {
 
         <div className="bg-white border border-neutral-200 rounded-lg p-4">
           <h2 className="font-semibold text-neutral-900 mb-2">Liabilities</h2>
-          <Line label="Accounts Payable (Vendors)" value="Not tracked" indent />
           <Line label="Total Liabilities" value={formatRs(bs.totalLiabilities)} bold />
+          <p className="text-xs text-neutral-500 mt-3">
+            Note: bills not yet paid are {formatRs(bs.billsToPay)} (<Link href="/entry/bills" className="link-btn">Bills to Pay</Link>). On a cash basis they are not counted until paid.
+          </p>
         </div>
 
         <div className="bg-white border border-neutral-200 rounded-lg p-4">

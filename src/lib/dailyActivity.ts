@@ -110,6 +110,11 @@ const SOURCES: Source[] = [
     stamps: async (w) => s(await prisma.salaryPayment.findMany({ where: w, select: sel })),
     detail: async (w) => rs((await prisma.salaryPayment.aggregate({ where: w, _sum: { amount: true } }))._sum.amount),
   },
+  {
+    key: "bill", label: "Bills bought on credit (not yet paid)", href: "/entry/bills",
+    stamps: async (w) => s(await prisma.pendingBill.findMany({ where: w, select: sel })),
+    detail: async (w) => rs((await prisma.pendingBill.aggregate({ where: w, _sum: { amount: true } }))._sum.amount),
+  },
   { key: "attendance", label: "Attendance", href: "/admin/team/attendance-reports", stamps: async (w) => s(await prisma.attendanceRecord.findMany({ where: w, select: sel })) },
   { key: "vaccination", label: "Vaccinations", href: "/admin/reports/health", stamps: async (w) => s(await prisma.vaccinationRecord.findMany({ where: w, select: sel })) },
   { key: "treatment", label: "Treatments", href: "/admin/reports/health", stamps: async (w) => s(await prisma.treatmentRecord.findMany({ where: w, select: sel })) },

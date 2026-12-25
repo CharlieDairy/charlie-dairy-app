@@ -10,7 +10,7 @@ import { milkingKey, parseMilkingKey } from "@/lib/deletionKeys";
 // removed until the Admin approves it on the Delete approvals page. Every delete of these records goes through
 // deleteOrRequest(), so there is one place that holds the delete logic and one place that holds the rule.
 
-export type DeletableEntity = "CASH" | "MILKING" | "MILK_SALE" | "MILK_USAGE" | "CUSTOMER_PAYMENT" | "FEED" | "SALARY_PAYMENT" | "RESTOCK";
+export type DeletableEntity = "CASH" | "MILKING" | "MILK_SALE" | "MILK_USAGE" | "CUSTOMER_PAYMENT" | "FEED" | "SALARY_PAYMENT" | "RESTOCK" | "BILL";
 
 export const ENTITY_LABEL: Record<DeletableEntity, string> = {
   CASH: "Cash Register entry",
@@ -21,6 +21,7 @@ export const ENTITY_LABEL: Record<DeletableEntity, string> = {
   FEED: "Feed entry",
   SALARY_PAYMENT: "Salary payment",
   RESTOCK: "Medicine restock",
+  BILL: "Bill to pay",
 };
 
 export type Outcome = { success: boolean; message: string };
@@ -66,8 +67,10 @@ const HANDLERS: Record<DeletableEntity, Handler> = {
       if (salary) throw new ValidationError(`This entry is linked to a salary payment for ${salary.employee.name}. Delete that payment first.`);
     },
     async perform(id) {
+      // Stock that this payment bought stays in stock (it arrived); it just has no payment against it any more.
+      const feed = await prisma.feedTransaction.count({ where: { cashTransactionId: id } });
       await prisma.cashTransaction.deleteMany({ where: { id } });
-      return "Cash entry deleted.";
+      return feed ? "Cash entry deleted. The feed stays in stock: if the delivery was a mistake, delete it under Feed Stock as well." : "Cash entry deleted.";
     },
   },
 
@@ -184,6 +187,23 @@ const HANDLERS: Record<DeletableEntity, Handler> = {
       const { count } = await prisma.medicineStockTransaction.deleteMany({ where: { id, direction: "IN" } });
       if (count === 0) throw new ValidationError(GONE);
       return "Restock deleted.";
+    },
+  },
+
+  BILL: {
+    paths: ["/entry/bills", "/entry/money", "/admin/reports/balance-sheet"],
+    async describe(id) {
+      const r = await prisma.pendingBill.findUnique({ where: { id } });
+      return r ? clip(`Bill · ${day(r.date)} · ${r.supplier} · ${rs(r.amount)}${r.description ? ` · ${r.description}` : ""}`) : null;
+    },
+    async check(id) {
+      const paid = await prisma.cashTransaction.count({ where: { billId: id } });
+      if (paid) throw new ValidationError("This bill has a payment against it. Delete that payment in the Cash Book first.");
+    },
+    async perform(id) {
+      const { count } = await prisma.pendingBill.deleteMany({ where: { id } });
+      if (count === 0) throw new ValidationError(GONE);
+      return "Bill deleted. Any stock entered with it stays in stock.";
     },
   },
 };

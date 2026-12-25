@@ -57,15 +57,18 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "money",
     label: "Money",
     items: [
-      { href: "/entry/cash", label: "Cash Entry" },
+      { href: "/entry/money", label: "Money Entry" },
+      { href: "/entry/bills", label: "Bills to Pay" },
       { href: "/admin/reports/cash-register", label: "Cash Book" },
       { href: "/admin/customers", label: "Customers" },
       { href: "/admin/reports/milk-sales", label: "Milk Sales" },
       { href: "/admin/vendors", label: "Suppliers" },
-      { href: "/entry/team/salary", label: "Salary Payment" },
       { href: "/admin/team", label: "Employees" },
       { href: "/admin/capital", label: "Partner Capital" },
       { href: "/admin/assets", label: "Assets" },
+      // replaced by Money Entry; they still open from Hidden Screens
+      { href: "/entry/cash", label: "Cash form", hidden: true },
+      { href: "/entry/team/salary", label: "Salary form", hidden: true },
     ],
   },
   {

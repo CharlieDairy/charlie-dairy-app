@@ -698,9 +698,16 @@ model FeedTransaction {
   notes     String?
   enteredBy String?
   createdAt DateTime      @default(now())
+  // A purchase entered or matched on the Money screen: the payment, or the bill still to be paid, that it belongs to.
+  cashTransactionId String?
+  cashTransaction   CashTransaction? @relation(fields: [cashTransactionId], references: [id])
+  billId            String?
+  bill              PendingBill?     @relation(fields: [billId], references: [id])
 
   @@index([date])
   @@index([feedType])
+  @@index([cashTransactionId])
+  @@index([billId])
 }
 
 // Feed Master: the catalog of feed types (Silage, Wenda, Turi, Fodder, etc.)
@@ -797,9 +804,32 @@ model CashTransaction {
 
   customerPayment CustomerPayment?
   salaryPayment   SalaryPayment?
+  // Set when this entry pays (all or part of) a bill that was bought on credit.
+  billId          String?
+  bill            PendingBill?      @relation(fields: [billId], references: [id])
+  feedReceipts    FeedTransaction[]
 
   @@index([date])
   @@index([category])
+  @@index([billId])
+}
+
+// Something bought and not yet paid for. What is still owed is the amount less the Cash Register entries linked to it, so
+// deleting a payment makes the money owed again. Nothing reaches the books until it is paid (cash basis).
+model PendingBill {
+  id          String   @id @default(cuid())
+  date        DateTime
+  supplier    String
+  category    String
+  description String?
+  amount      Float
+  enteredBy   String?
+  createdAt   DateTime @default(now())
+
+  payments     CashTransaction[]
+  feedReceipts FeedTransaction[]
+
+  @@index([date])
 }
 
 enum CapitalEntryType {

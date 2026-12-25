@@ -26,7 +26,7 @@ const MODELS = [
   "weightRecord", "weightStandard", "cowMovement", "heatEvent", "insemination",
   "pregnancyCheck", "calving", "calf", "milkingRecord", "milkUsageRecord", "milkSale",
   "customerPayment", "employee", "salaryPayment", "attendanceRecord",
-  "feedTransaction", "feedItem", "customer", "vendor", "cashTransaction",
+  "feedTransaction", "feedItem", "customer", "vendor", "pendingBill", "cashTransaction",
   "capitalEntry", "masterDataItem", "asset", "auditLog", "dailyNote", "deletionRequest", "activityReview",
 ];
 

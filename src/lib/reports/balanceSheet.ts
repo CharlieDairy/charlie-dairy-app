@@ -2,12 +2,15 @@ import { prisma } from "@/lib/prisma";
 import { getMonthlyPnl } from "./pnl";
 import { getCustomerSalesSummary } from "./milkSalesByCustomer";
 import { classifyCash } from "@/lib/accounting/cashClass";
+import { billRemaining } from "@/lib/money";
 
 export type BalanceSheet = {
   asOf: Date;
   cashAndBank: number;
   /** Memo only: customers' unpaid bills. On a cash basis it is NOT part of the assets below. */
   accountsReceivable: number;
+  /** Memo only, like receivables: bought on credit and not yet paid (nothing is a cost on a cash basis until paid). */
+  billsToPay: number;
   fixedAssets: number;
   totalAssets: number;
   totalLiabilities: number;
@@ -47,7 +50,7 @@ export type BalanceSheet = {
 // cash basis money owed to the farm is not an asset until it is received. The
 // "difference" is shown, not forced to zero, with the figures that explain it.
 export async function getBalanceSheet(): Promise<BalanceSheet> {
-  const [cashRows, assetsAgg, capitalEntries, customerSales, monthlyPnl] = await Promise.all([
+  const [cashRows, assetsAgg, capitalEntries, customerSales, monthlyPnl, bills] = await Promise.all([
     prisma.cashTransaction.findMany({ select: { date: true, category: true, amountIn: true, amountOut: true, remark: true, accountClass: true } }),
     prisma.asset.aggregate({ _sum: { currentValue: true, value: true } }),
     // Capital Ledger spans multiple ventures on this farm (Dairy, Fattening, loans, construction phases) in one
@@ -55,6 +58,7 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
     prisma.capitalEntry.findMany({ where: { venture: "Dairy" }, select: { date: true, credit: true, debit: true } }),
     getCustomerSalesSummary("month"),
     getMonthlyPnl({ cashOnly: true }), // the balance sheet is built from the cash book, so its profit line must be too
+    prisma.pendingBill.findMany({ select: { amount: true, payments: { select: { amountOut: true } } } }),
   ]);
 
   let cashAndBank = 0;
@@ -78,7 +82,8 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
   const accountsReceivable = customerSales.reduce((n, c) => n + Math.max(0, c.outstandingBalance), 0);
   const totalAssets = cashAndBank + fixedAssets;
 
-  // [1] No Vendor Bill / Accounts Payable model exists: on a cash basis only paid costs are recorded.
+  // [1] On a cash basis only paid costs are recorded, so bills still to be paid are a note, not a liability here.
+  const billsToPay = bills.reduce((n, b) => n + billRemaining(b.amount, b.payments), 0);
   const totalLiabilities = 0;
 
   const capitalLedger = capitalEntries.reduce((n, e) => n + e.credit - e.debit, 0);
@@ -94,6 +99,7 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
     asOf: new Date(),
     cashAndBank,
     accountsReceivable,
+    billsToPay,
     fixedAssets,
     totalAssets,
     totalLiabilities,

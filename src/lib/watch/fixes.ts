@@ -26,7 +26,7 @@ function datesFrom(value: unknown, max = 4): string[] {
 }
 
 const CASH = { label: "Open the Cash Register", href: "/admin/reports/cash-register" };
-const CASH_ENTRY = { label: "Add a Cash Entry", href: "/entry/cash" };
+const CASH_ENTRY = { label: "Add a Money Entry", href: "/entry/money" };
 const TODAY_SHEET = { label: "Open today's Daily Record Sheet", href: "/entry/daily" };
 const ANIMALS = { label: "Open Animals", href: "/admin/cows" };
 

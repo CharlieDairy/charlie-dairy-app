@@ -41,7 +41,7 @@ test("the Farm Manager gets no finance statements, admin screens or Dashboard li
   for (const p of ["/admin", "/admin/users", "/admin/approvals", "/admin/reports/pl", "/admin/capital", "/admin/reports/animal-pnl"]) {
     assert.ok(!shown.includes(p), p);
   }
-  for (const p of ["/entry/daily", "/entry", "/entry/cash", "/admin/cows", "/admin/reports/feed"]) assert.ok(shown.includes(p), p);
+  for (const p of ["/entry/daily", "/entry", "/entry/money", "/admin/cows", "/admin/reports/feed"]) assert.ok(shown.includes(p), p);
 });
 
 test("View Only and Partner get no entry forms", () => {

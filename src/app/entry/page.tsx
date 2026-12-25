@@ -28,8 +28,8 @@ const groups: { title: string; tiles: Tile[] }[] = [
   {
     title: "Money",
     tiles: [
-      { href: "/entry/cash", label: "Cash Entry", desc: "Record cash in / cash out", module: "financial" },
-      { href: "/entry/team/salary", label: "Salary Payment", desc: "Pay an employee's salary", module: "team" },
+      { href: "/entry/money", label: "Money Entry", desc: "Received or paid: milk money, feed, salary, A.I., other costs", module: "financial" },
+      { href: "/entry/bills", label: "Bills to Pay", desc: "Bought and not paid for yet", module: "financial" },
     ],
   },
 ];

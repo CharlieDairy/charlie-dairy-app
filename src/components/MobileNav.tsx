@@ -87,8 +87,8 @@ export default function MobileNav({ role }: { role: string }) {
     {
       group: "Money",
       items: [
-        { href: "/entry/cash", label: "Cash" },
-        { href: "/entry/team/salary", label: "Salary Payment" },
+        { href: "/entry/money", label: "Money Entry" },
+        { href: "/entry/bills", label: "Bills to Pay" },
       ],
     },
   ]
