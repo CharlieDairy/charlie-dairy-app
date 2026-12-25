@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import ReminderStrip from "@/components/ReminderStrip";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import AppSidebar from "@/components/AppSidebar";
@@ -27,6 +29,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AppSidebar role={user.role} />
       <div className="flex min-w-0 flex-1 flex-col">
       <DesktopTopBar role={user.role} name={user.name} />
+      <Suspense fallback={null}>
+        <ReminderStrip role={user.role} />
+      </Suspense>
       <main className="flex-1 min-w-0 p-4 pb-28 md:p-8 md:pb-8 w-full">
         {user.role === "VIEWER" || user.role === "PARTNER" ? (
           <>

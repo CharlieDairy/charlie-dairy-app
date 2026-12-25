@@ -96,7 +96,7 @@ export const feedRules: Rule[] = [
       const [bal, out14, items] = await Promise.all([
         balances(),
         prisma.feedTransaction.groupBy({ by: ["feedType"], where: { direction: "OUT", date: { gte: addDays(today, -14), lt: today } }, _sum: { quantity: true } }),
-        prisma.feedItem.findMany({ where: { active: true }, select: { name: true, reorderLevel: true } }),
+        prisma.feedItem.findMany({ where: { active: true }, select: { name: true, unit: true, reorderLevel: true } }),
       ]);
       const perDay = new Map(out14.map((o) => [o.feedType, (o._sum.quantity ?? 0) / 14]));
       const res: FindingDraft[] = [];
@@ -113,7 +113,8 @@ export const feedRules: Rule[] = [
           category: "FEED",
           severity: days < 7 ? "HIGH" : "MEDIUM",
           title: `${it.name} will run out in about ${Math.floor(days)} days`,
-          detail: `${Math.round(qty).toLocaleString()} kg left, using about ${Math.round(use).toLocaleString()} kg a day over the last 2 weeks${below ? `, and below the reorder level of ${it.reorderLevel}` : ""}.`,
+          // each feed is counted in its own unit (kg, maund or bag)
+          detail: `${Math.round(qty).toLocaleString()} ${it.unit === "bag" ? "bags" : it.unit} left, using about ${Math.round(use * 10) / 10} a day over the last 2 weeks${below ? `, and below the reorder level of ${it.reorderLevel}` : ""}.`,
           suggestion: `Arrange the next ${it.name} purchase before ${key(addDays(today, Math.max(0, Math.floor(days) - 3)))}.`,
           metric: { feed: it.name, balance: qty, perDay: use, daysLeft: Math.round(days * 10) / 10 },
         });

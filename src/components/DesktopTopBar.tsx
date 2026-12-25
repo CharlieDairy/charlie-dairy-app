@@ -22,7 +22,7 @@ export default function DesktopTopBar({ role, name }: { role: string; name: stri
   let section = current?.section.label ?? "";
   let page = current?.item.label ?? "";
   if (pathname === "/admin") { section = ""; page = "Dashboard"; }
-  if (pathname === "/entry") { section = ""; page = "Data Entry"; }
+  if (pathname === "/entry") { section = ""; page = "Today"; }
 
   return (
     <div className="print:hidden sticky top-0 z-20 hidden h-14 items-center justify-between gap-4 border-b border-border bg-white/90 px-8 backdrop-blur md:flex">

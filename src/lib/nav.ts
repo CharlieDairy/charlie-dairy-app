@@ -18,9 +18,9 @@ export const NAV_SECTIONS: NavSection[] = [
     key: "today",
     label: "Today",
     items: [
-      { href: "/admin", label: "Dashboard" },
+      { href: "/entry", label: "Today" },
       { href: "/entry/daily", label: "Day Sheet" },
-      { href: "/entry", label: "Record Something" },
+      { href: "/admin", label: "Dashboard" },
       { href: "/admin/watch", label: "Farm Watch" },
       { href: "/admin/activity", label: "Farm Manager Activity" },
       { href: "/admin/approvals", label: "Delete Approvals" },
@@ -90,6 +90,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/admin/users", label: "Users & Access" },
       { href: "/admin/master-data", label: "Master Data" },
+      { href: "/admin/reminder-settings", label: "Reminder Settings" },
       { href: "/admin/team/add", label: "Add Employee" },
       { href: "/admin/feed/items", label: "Feed List", group: "Lists" },
       { href: "/admin/health/vaccines", label: "Vaccines", group: "Lists" },
@@ -128,7 +129,7 @@ export function findNavItem(pathname: string): { section: NavSection; item: NavI
 }
 
 // The menu for a role: every page the role may actually open (see roleCanOpenPath in modules.ts), without the hidden
-// ones; empty sections drop out. The Farm Manager's home is "Record Something", so they get no Dashboard link.
+// ones; empty sections drop out. The Farm Manager's home is "Today", so they get no Dashboard link.
 export function visibleSections(role: string): NavSection[] {
   const listed = (i: NavItem) => !i.hidden && roleCanOpenPath(role, i.href) && !(role === "EDITOR" && i.href === "/admin");
   return NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter(listed) })).filter((s) => s.items.length > 0);

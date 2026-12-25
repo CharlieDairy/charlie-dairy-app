@@ -58,7 +58,7 @@ export default function MobileNav({ role }: { role: string }) {
 
   // Title in the top bar: the most specific nav item that matches this URL.
   const current = findNavItem(pathname);
-  const title = pathname === "/entry" ? "Data Entry" : (current?.item.label ?? "Charlie Dairy");
+  const title = pathname === "/entry" ? "Today" :(current?.item.label ?? "Charlie Dairy");
 
   const activeSectionKey = current?.section.key;
   // until a section is tapped, Today and the section holding this page are open
