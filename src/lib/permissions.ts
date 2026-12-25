@@ -1,9 +1,7 @@
 // Granular permission model, layered in place of the old coarse
-// ModuleAccess system. `module` reuses NAV_SECTIONS' own keys (see
-// src/lib/nav.ts) rather than a separate enum, so the permission matrix,
-// the sidebar and route gating (moduleForPath in modules.ts) all stay
-// driven by the exact same list -- no risk of a module existing in one
-// place but not the other.
+// ModuleAccess system. These modules are what access is granted on; route
+// gating (moduleForPath in modules.ts) uses the same list. The menu
+// (src/lib/nav.ts) is arranged by the day's work and is separate from this.
 export const PERMISSION_MODULES = [
   { key: "herd", label: "Animals" },
   { key: "breeding", label: "Breeding" },

@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { NAV_SECTIONS, findNavItem, hiddenScreens, visibleSections } from "./nav";
+
+const items = NAV_SECTIONS.flatMap((s) => s.items);
+const app = path.join(process.cwd(), "src", "app");
+const menu = (role: string) => visibleSections(role).flatMap((s) => s.items.map((i) => i.href));
+
+test("the menu has six items", () => {
+  assert.deepEqual(visibleSections("ADMIN").map((s) => s.label), ["Today", "Animals", "Stock", "Money", "Reports", "Settings"]);
+});
+
+test("every menu entry points at a real page, once", () => {
+  assert.equal(new Set(items.map((i) => i.href)).size, items.length);
+  for (const i of items) assert.ok(existsSync(path.join(app, i.href, "page.tsx")), i.href);
+});
+
+test("every screen under /admin and /entry is in the menu or in the hidden list", () => {
+  // pages reached from inside another screen rather than from the menu
+  const inner = ["/entry/breeding/ai", "/entry/breeding/heat", "/entry/breeding/pregnancy-check", "/entry/milk-usage", "/admin/reports/milk-sales/invoice"];
+  const pages = ["admin", "entry"].flatMap((root) =>
+    (readdirSync(path.join(app, root), { recursive: true }) as string[])
+      .map((f) => `${root}/${f.replaceAll("\\", "/")}`)
+      .filter((f) => f.endsWith("/page.tsx") && !f.includes("["))
+      .map((f) => "/" + f.slice(0, -"/page.tsx".length)),
+  );
+  pages.push("/admin", "/entry");
+  for (const p of pages) if (!inner.includes(p)) assert.ok(items.some((i) => i.href === p), `${p} is not reachable`);
+});
+
+test("hidden screens stay out of the menu and are listed for those who may open them", () => {
+  assert.ok(!menu("ADMIN").includes("/entry/team/attendance"));
+  assert.ok(hiddenScreens("ADMIN").some((i) => i.href === "/entry/team/attendance"));
+  assert.ok(!hiddenScreens("VIEWER").some((i) => i.href === "/entry/team/attendance"));
+});
+
+test("the Farm Manager gets no finance statements, admin screens or Dashboard link", () => {
+  const shown = menu("EDITOR");
+  for (const p of ["/admin", "/admin/users", "/admin/approvals", "/admin/reports/pl", "/admin/capital", "/admin/reports/animal-pnl"]) {
+    assert.ok(!shown.includes(p), p);
+  }
+  for (const p of ["/entry/daily", "/entry", "/entry/cash", "/admin/cows", "/admin/reports/feed"]) assert.ok(shown.includes(p), p);
+});
+
+test("View Only and Partner get no entry forms", () => {
+  for (const role of ["VIEWER", "PARTNER"]) assert.ok(menu(role).every((p) => !p.startsWith("/entry")), role);
+});
+
+test("a page belongs to its most specific menu entry", () => {
+  assert.equal(findNavItem("/admin/cows/add")?.item.label, "Add Animal");
+  assert.equal(findNavItem("/admin/cows/123")?.item.label, "Herd List");
+  assert.equal(findNavItem("/admin/health/medicines/stock")?.section.label, "Stock");
+  assert.equal(findNavItem("/admin/nowhere"), undefined);
+});

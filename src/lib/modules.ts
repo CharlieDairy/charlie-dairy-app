@@ -1,5 +1,5 @@
-// Maps a path to the granular permission module (a NAV_SECTIONS key, see
-// src/lib/nav.ts and src/lib/permissions.ts) it requires VIEW on. Used by:
+// Maps a path to the granular permission module (see src/lib/permissions.ts;
+// the menu in src/lib/nav.ts is arranged separately) it requires VIEW on. Used by:
 // middleware.ts (coarse, JWT-based first-pass gate) and entry/page.tsx
 // (tile filtering). The authoritative, live per-action check for writes
 // happens in each server action via requirePermission() (src/lib/access.ts)

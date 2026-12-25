@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { doSignOut } from "@/app/actions/sign-out";
-import { NAV_SECTIONS, visibleSections } from "@/lib/nav";
+import { findNavItem, visibleSections } from "@/lib/nav";
 import { homeFor, roleCanOpenPath } from "@/lib/modules";
 
 // Phone navigation, in the pattern people already know from banking and
@@ -57,29 +57,46 @@ export default function MobileNav({ role }: { role: string }) {
   const canAdd = role !== "VIEWER" && role !== "PARTNER";
 
   // Title in the top bar: the most specific nav item that matches this URL.
-  const allItems = NAV_SECTIONS.flatMap((s) => s.items).filter((i) => matches(pathname, i.href));
-  allItems.sort((a, b) => b.href.length - a.href.length);
-  const title = pathname === "/admin" ? "Dashboard" : pathname === "/entry" ? "Data Entry" : (allItems[0]?.label ?? "Charlie Dairy");
+  const current = findNavItem(pathname);
+  const title = pathname === "/entry" ? "Data Entry" : (current?.item.label ?? "Charlie Dairy");
 
-  const activeSectionKey = sections.find((s) => s.items.some((i) => matches(pathname, i.href)))?.key;
+  const activeSectionKey = current?.section.key;
+  // until a section is tapped, Today and the section holding this page are open
+  const openByDefault = ["today", ...(activeSectionKey ? [activeSectionKey] : [])];
 
-  // Quick-add sheet: the daily jobs first, then the rest -- only pages this
-  // role may open (a View Only user gets no "+" at all).
+  // Quick-add sheet, in the three kinds of record: the day, an animal, money --
+  // only pages this role may open (a View Only user gets no "+" at all).
   const quickAdd = [
-    { href: "/entry/milking", label: "Milking" },
-    { href: "/entry/milk-sale", label: "Milk Sale" },
-    { href: "/entry/feed", label: "Feed" },
-    { href: "/entry/cash", label: "Cash" },
-    { href: "/entry/team/attendance", label: "Attendance" },
-    { href: "/entry/health/treatment", label: "Treatment" },
-    { href: "/entry/health/vaccination", label: "Vaccination" },
-    { href: "/entry/breeding/reproduction", label: "Reproduction" },
-    { href: "/entry/breeding/calving", label: "Calving" },
-    { href: "/entry/weight", label: "Weight" },
-    { href: "/entry/team/salary", label: "Salary Payment" },
-    { href: "/entry/team/mark-absence", label: "Mark Absence" },
-    { href: "/admin/cows/add", label: "Add Animal" },
-  ].filter((i) => roleCanOpenPath(role, i.href));
+    {
+      group: "The day",
+      items: [
+        { href: "/entry/daily", label: "Day Sheet" },
+        { href: "/entry/milking", label: "Milking" },
+        { href: "/entry/milk-sale", label: "Milk Sale" },
+        { href: "/entry/feed", label: "Feed" },
+      ],
+    },
+    {
+      group: "An animal",
+      items: [
+        { href: "/entry/breeding/reproduction", label: "Heat, A.I. and PD" },
+        { href: "/entry/breeding/calving", label: "Calving" },
+        { href: "/entry/health/treatment", label: "Treatment" },
+        { href: "/entry/health/vaccination", label: "Vaccination" },
+        { href: "/entry/weight", label: "Weight" },
+        { href: "/admin/cows/add", label: "Add Animal" },
+      ],
+    },
+    {
+      group: "Money",
+      items: [
+        { href: "/entry/cash", label: "Cash" },
+        { href: "/entry/team/salary", label: "Salary Payment" },
+      ],
+    },
+  ]
+    .map((g) => ({ ...g, items: g.items.filter((i) => roleCanOpenPath(role, i.href)) }))
+    .filter((g) => g.items.length > 0);
 
   useEffect(() => {
     if (!menuOpen && !addOpen) return;
@@ -95,10 +112,10 @@ export default function MobileNav({ role }: { role: string }) {
     };
   }, [menuOpen, addOpen]);
 
-  const milkHref = canAdd ? "/entry/milking" : "/admin/reports/herd";
+  const milkHref = canAdd ? "/entry/daily" : "/admin/reports/herd";
   const tabs: { key: string; label: string; href: string; icon: ReactNode; active: boolean }[] = [
     { key: "home", label: "Home", href: home, icon: IHome, active: pathname === home || (home === "/entry" && pathname === "/admin") },
-    { key: "milk", label: "Milk", href: milkHref, icon: IMilk, active: matches(pathname, "/entry/milking") || matches(pathname, "/admin/reports/herd") || matches(pathname, "/admin/reports/milk-analytics") },
+    { key: "milk", label: canAdd ? "Day Sheet" : "Milk", href: milkHref, icon: IMilk, active: matches(pathname, "/entry/daily") || matches(pathname, "/entry/milking") ||matches(pathname, "/admin/reports/herd") || matches(pathname, "/admin/reports/milk-analytics") },
     { key: "sales", label: "Sales", href: "/admin/reports/milk-sales", icon: ISales, active: matches(pathname, "/admin/reports/milk-sales") || matches(pathname, "/entry/milk-sale") },
   ];
 
@@ -161,18 +178,15 @@ export default function MobileNav({ role }: { role: string }) {
               </button>
             </div>
             <nav className="flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
-              <Link href={home} className="flex min-h-12 items-center rounded-lg px-3 font-medium active:bg-white/10">
-                {home === "/entry" ? "Data Entry Home" : "Dashboard"}
-              </Link>
               {sections.map((s) => {
-                const open = openSections ? openSections.has(s.key) : s.key === activeSectionKey;
+                const open = openSections ? openSections.has(s.key) : openByDefault.includes(s.key);
                 return (
                   <div key={s.key} className="mt-1">
                     <button
                       type="button"
                       aria-expanded={open}
                       onClick={() => setOpenSections((prev) => {
-                        const next = new Set(prev ?? (activeSectionKey ? [activeSectionKey] : []));
+                        const next = new Set(prev ?? openByDefault);
                         if (next.has(s.key)) next.delete(s.key); else next.add(s.key);
                         return next;
                       })}
@@ -183,10 +197,15 @@ export default function MobileNav({ role }: { role: string }) {
                     </button>
                     {open && (
                       <div className="mb-1 flex flex-col">
-                        {s.items.map((item) => (
-                          <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg pl-6 pr-3 text-[15px] active:bg-white/10 ${pathname === item.href ? "bg-white/15 font-semibold" : "text-green-50"}`}>
-                            {item.label}
-                          </Link>
+                        {s.items.map((item, i) => (
+                          <div key={item.href} className="flex flex-col">
+                            {item.group && item.group !== s.items[i - 1]?.group && (
+                              <span className="pb-0.5 pl-6 pt-2 text-[10px] font-semibold uppercase tracking-wider text-green-300/80">{item.group}</span>
+                            )}
+                            <Link href={item.href} aria-current={current?.item.href === item.href ? "page" : undefined} className={`flex min-h-11 items-center rounded-lg pl-6 pr-3 text-[15px] active:bg-white/10 ${current?.item.href === item.href ? "bg-white/15 font-semibold" : "text-green-50"}`}>
+                              {item.label}
+                            </Link>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -215,13 +234,18 @@ export default function MobileNav({ role }: { role: string }) {
                 {IClose}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {quickAdd.map((i) => (
-                <Link key={i.href} href={i.href} className="flex min-h-16 items-center justify-center rounded-xl border border-border bg-primary-light px-3 py-3 text-center text-sm font-semibold text-primary-dark active:bg-green-100">
-                  {i.label}
-                </Link>
-              ))}
-            </div>
+            {quickAdd.map((g) => (
+              <div key={g.group} className="mb-3">
+                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">{g.group}</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {g.items.map((i) => (
+                    <Link key={i.href} href={i.href} className="flex min-h-14 items-center justify-center rounded-xl border border-border bg-primary-light px-3 py-2 text-center text-sm font-semibold text-primary-dark active:bg-green-100">
+                      {i.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

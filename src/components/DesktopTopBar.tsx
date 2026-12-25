@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { doSignOut } from "@/app/actions/sign-out";
-import { NAV_SECTIONS } from "@/lib/nav";
+import { findNavItem } from "@/lib/nav";
 
 const ROLE_LABEL: Record<string, string> = { ADMIN: "Admin", EDITOR: "Editor", VIEWER: "View Only", PARTNER: "Partner" };
 const ROLE_CHIP: Record<string, string> = {
@@ -18,11 +18,9 @@ const ROLE_CHIP: Record<string, string> = {
 export default function DesktopTopBar({ role, name }: { role: string; name: string }) {
   const pathname = usePathname();
 
-  const matches = NAV_SECTIONS.flatMap((s) => s.items.map((i) => ({ section: s.label, page: i.label, href: i.href }))).filter(
-    (i) => pathname === i.href || pathname.startsWith(i.href + "/"),
-  );
-  matches.sort((x, y) => y.href.length - x.href.length);
-  let { section, page } = matches[0] ?? { section: "", page: "" };
+  const current = findNavItem(pathname);
+  let section = current?.section.label ?? "";
+  let page = current?.item.label ?? "";
   if (pathname === "/admin") { section = ""; page = "Dashboard"; }
   if (pathname === "/entry") { section = ""; page = "Data Entry"; }
 
