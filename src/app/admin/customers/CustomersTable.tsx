@@ -17,7 +17,6 @@ function Ic({ children }: { children: React.ReactNode }) {
 }
 const IconEye = <Ic><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></Ic>;
 const IconEdit = <Ic><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z" /></Ic>;
-const IconBan = <Ic><circle cx="12" cy="12" r="10" /><line x1="4.9" y1="4.9" x2="19.1" y2="19.1" /></Ic>;
 const IconTrash = <Ic><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" /></Ic>;
 
 function avatarColor(name: string): string {
@@ -31,12 +30,15 @@ export default function CustomersTable({
   rows,
   isAdmin = false,
   canEdit = isAdmin,
+  canToggle = canEdit,
 }: {
   rows: CustomerWithSales[];
   /** may delete */
   isAdmin?: boolean;
-  /** may rename, re-rate, hide -- the Admin, or a manager with all screens */
+  /** may rename and re-rate -- the Admin, or a manager with all screens */
   canEdit?: boolean;
+  /** may make a customer active or inactive -- the Admin and the farm manager */
+  canToggle?: boolean;
 }) {
   const columns: DataTableColumn<CustomerWithSales>[] = [
     {
@@ -67,7 +69,7 @@ export default function CustomersTable({
       key: "status",
       header: "Status",
       sortValue: (r) => (r.active ? 1 : 0),
-      render: (r) => <Badge tone={r.active ? "success" : "neutral"}>{r.active ? "Active" : "Hidden"}</Badge>,
+      render: (r) => <Badge tone={r.active ? "success" : "neutral"}>{r.active ? "Active" : "Inactive"}</Badge>,
     },
     {
       key: "actions",
@@ -80,12 +82,12 @@ export default function CustomersTable({
           <Link href={`/admin/customers/${r.id}`} title={canEdit ? "Edit" : "View"} className="p-1.5 rounded border border-neutral-200 text-neutral-500 hover:bg-neutral-100">
             {IconEdit}
           </Link>
-          {canEdit && (
+          {canToggle && (
             <form action={toggleCustomerActive}>
               <input type="hidden" name="id" value={r.id} />
               <input type="hidden" name="active" value={(!r.active).toString()} />
-              <button type="submit" title={r.active ? "Deactivate" : "Activate"} className="p-1.5 rounded border border-neutral-200 text-neutral-500 hover:bg-neutral-100">
-                {IconBan}
+              <button type="submit" className="whitespace-nowrap rounded border border-neutral-200 px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100">
+                {r.active ? "Make inactive" : "Make active"}
               </button>
             </form>
           )}

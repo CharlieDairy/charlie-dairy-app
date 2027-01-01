@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getLiveUser, seesEverything } from "@/lib/access";
+import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
 import StatCard from "@/components/StatCard";
 import { formatRs } from "@/lib/format";
 import { getCustomersWithSales } from "@/lib/reports/milkSalesByCustomer";
@@ -10,7 +10,7 @@ import PeriodBar from "@/components/PeriodBar";
 
 const STATUS_OPTIONS = [
   { key: "active", label: "Active" },
-  { key: "hidden", label: "Hidden" },
+  { key: "hidden", label: "Inactive" },
   { key: "all", label: "All" },
 ];
 
@@ -26,6 +26,7 @@ export default async function CustomersPage({
   const user = await getLiveUser();
   const isAdmin = user?.role === "ADMIN";
   const canEdit = seesEverything(user);
+  const canToggle = !!user && hasPermission(user, "milk", "EDIT");
 
   const all = await getCustomersWithSales(period, from, to);
   const rows = status === "all" ? all : all.filter((c) => (status === "active" ? c.active : !c.active));
@@ -46,7 +47,8 @@ export default async function CustomersPage({
       <p className="text-base font-semibold text-neutral-600">
         Milk buyers with contact details, payment terms, agreed rate and their sales summary in one place. Matched by
         name against Milk Sale Entry&apos;s buyer field. Only an Admin can add a customer or change their agreed rate —
-        that rate is the fixed price Milk Sale Entry uses, so every sale is priced exactly as approved.
+        that rate is the fixed price Milk Sale Entry uses, so every sale is priced exactly as approved. The Admin and the farm
+        manager can make a customer active or inactive; an inactive customer is left out of the entry lists.
       </p>
 
       <div className="flex gap-1.5 flex-wrap">
@@ -71,7 +73,7 @@ export default async function CustomersPage({
         <StatCard label="Outstanding" value={formatRs(totalOutstanding)} tone={totalOutstanding > 0 ? "negative" : "positive"} />
       </div>
 
-      <CustomersTable rows={rows} isAdmin={isAdmin} canEdit={canEdit} />
+      <CustomersTable rows={rows} isAdmin={isAdmin} canEdit={canEdit} canToggle={canToggle} />
     </div>
   );
 }

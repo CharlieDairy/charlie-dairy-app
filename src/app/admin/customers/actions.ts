@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAccess, requireManage, runAction } from "@/lib/access";
+import { hasPermission, requireAccess, requireManage, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
 import { reqId, reqText, optText, optNum } from "@/lib/validate";
 
@@ -99,18 +99,21 @@ async function updateCustomerImpl(formData: FormData): Promise<FormState> {
   };
 }
 
+// Active or inactive is the Admin's and the farm manager's to set (owner's request, 1 Jan 2027); rates and names stay the Admin's.
 export async function toggleCustomerActive(formData: FormData): Promise<void> {
-  await requireManage();
+  const user = await requireAccess();
+  if (!hasPermission(user, "milk", "EDIT")) throw new ValidationError("You can't change customers.");
   const id = reqId(formData, "id", "Customer");
   const active = formData.get("active") === "true";
   await prisma.customer.updateMany({ where: { id }, data: { active } });
   revalidatePath("/admin/customers");
+  revalidatePath(`/admin/customers/${id}`);
   revalidatePath("/entry/milk-sale");
 }
 
 // A customer with any sale or payment history can't be deleted -- that would
 // leave milk sales and receivables pointing at a customer that no longer
-// exists. Hide the customer instead (keeps every report intact).
+// exists. Make the customer inactive instead (keeps every report intact).
 export async function deleteCustomer(_prev: FormState, formData: FormData): Promise<FormState> {
   return runAction(() => deleteCustomerImpl(formData));
 }
@@ -129,11 +132,11 @@ async function deleteCustomerImpl(formData: FormData): Promise<FormState> {
     prisma.customerPayment.count({ where: { buyer: { equals: customer.name, mode: "insensitive" } } }),
   ]);
   if (customer.openingBalance) {
-    throw new ValidationError(`"${customer.name}" still has an amount owed from before September on record. Use "Hide Customer" instead.`);
+    throw new ValidationError(`"${customer.name}" still has an amount owed from before September on record. Make them inactive instead.`);
   }
   if (sales + payments > 0) {
     throw new ValidationError(
-      `"${customer.name}" has ${sales} sale${sales === 1 ? "" : "s"} and ${payments} payment${payments === 1 ? "" : "s"} on record, so it can't be deleted. Use "Hide Customer" instead to keep the history.`
+      `"${customer.name}" has ${sales} sale${sales === 1 ? "" : "s"} and ${payments} payment${payments === 1 ? "" : "s"} on record, so it can't be deleted. Make them inactive instead to keep the history.`
     );
   }
 

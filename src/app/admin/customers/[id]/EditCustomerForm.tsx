@@ -64,7 +64,7 @@ export default function EditCustomerForm({ customer, isAdmin }: { customer: Cust
               customer.active ? "border-red-200 text-red-700 hover:bg-red-50" : "border-green-200 text-green-700 hover:bg-green-50"
             }`}
           >
-            {customer.active ? "Hide Customer" : "Unhide Customer"}
+            {customer.active ? "Make inactive" : "Make active"}
           </button>
         </form>
 

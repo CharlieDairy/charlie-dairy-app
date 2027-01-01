@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getLiveUser, seesEverything } from "@/lib/access";
+import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
+import { toggleCustomerActive } from "../actions";
 import { formatRs } from "@/lib/format";
 import { getCustomerDetail } from "@/lib/reports/milkSalesByCustomer";
 import EditCustomerForm from "./EditCustomerForm";
@@ -13,6 +14,7 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
 
   const user = await getLiveUser();
   const canEdit = seesEverything(user);
+  const canToggle = !!user && hasPermission(user, "milk", "EDIT");
 
   const detail = await getCustomerDetail(customer.name);
   const totalLitres = detail.sales.reduce((n, s) => n + s.litres, 0);
@@ -55,6 +57,16 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
             {customer.agreedRate !== null ? `Rs ${customer.agreedRate.toFixed(2)}/L` : "not set"}
           </p>
           <p className="text-xs text-neutral-400 mt-2">Only an Admin can edit customer details or their agreed rate.</p>
+          {canToggle && (
+            <form action={toggleCustomerActive} className="mt-3 flex items-center gap-3">
+              <input type="hidden" name="id" value={customer.id} />
+              <input type="hidden" name="active" value={(!customer.active).toString()} />
+              <span>This customer is <b>{customer.active ? "Active" : "Inactive"}</b>.</span>
+              <button type="submit" className="rounded-md border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100">
+                {customer.active ? "Make inactive" : "Make active"}
+              </button>
+            </form>
+          )}
         </div>
       )}
     </div>
