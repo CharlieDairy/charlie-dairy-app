@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { doSignOut } from "@/app/actions/sign-out";
-import { findNavItem, visibleSections } from "@/lib/nav";
+import { findNavItem, menuFor } from "@/lib/nav";
 import { homeFor, roleCanOpenPath } from "@/lib/modules";
 
 // Phone navigation, in the pattern people already know from banking and
@@ -52,7 +52,7 @@ export default function MobileNav({ role }: { role: string }) {
   const menuOpen = menuAt === pathname;
   const addOpen = addAt === pathname;
 
-  const sections = visibleSections(role);
+  const { top, sections } = menuFor(role);
   const home = homeFor(role);
   const canAdd = role !== "VIEWER" && role !== "PARTNER";
 
@@ -60,7 +60,7 @@ export default function MobileNav({ role }: { role: string }) {
   const current = findNavItem(pathname);
   const title = pathname === "/entry" ? "Today" :(current?.item.label ?? "Charlie Dairy");
 
-  const activeSectionKey = current?.section.key;
+  const activeSectionKey = top.some((i) => i.label === current?.item.label) ? undefined : current?.section.key;
   // until a section is tapped, Today and the section holding this page are open
   const openByDefault = ["today", ...(activeSectionKey ? [activeSectionKey] : [])];
 
@@ -175,6 +175,13 @@ export default function MobileNav({ role }: { role: string }) {
               </button>
             </div>
             <nav className="flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
+              <div className="mb-1 flex flex-col border-b border-white/15 pb-2">
+                {top.map((item) => (
+                  <Link key={item.href} href={item.href} aria-current={current?.item.label === item.label ? "page" : undefined} className={`flex min-h-12 items-center rounded-lg px-3 text-[15px] font-semibold active:bg-white/10 ${current?.item.label === item.label ? "bg-white/15" : "text-green-50"}`}>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
               {sections.map((s) => {
                 const open = openSections ? openSections.has(s.key) : openByDefault.includes(s.key);
                 return (

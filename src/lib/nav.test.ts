@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { NAV_SECTIONS, findNavItem, hiddenScreens, pagesOf, reportGroups, visibleSections } from "./nav";
+import { NAV_SECTIONS, findNavItem, hiddenScreens, menuFor, pagesOf, reportGroups, visibleSections } from "./nav";
 
 const items = NAV_SECTIONS.flatMap((s) => s.items);
 const app = path.join(process.cwd(), "src", "app");
@@ -66,4 +66,12 @@ test("a page belongs to its most specific menu entry", () => {
   assert.equal(findNavItem("/admin/cows/123")?.item.label, "Herd List");
   assert.equal(findNavItem("/admin/health/medicines/stock")?.section.label, "Stock");
   assert.equal(findNavItem("/admin/nowhere"), undefined);
+});
+
+test("Dashboard, Day Sheet, Farm Watch and Cash Book sit at the top of the menu, and only there", () => {
+  const admin = menuFor("ADMIN");
+  assert.deepEqual(admin.top.map((i) => i.label), ["Dashboard", "Day Sheet", "Farm Watch", "Cash Book"]);
+  const below = admin.sections.flatMap((s) => s.items.map((i) => i.label));
+  for (const i of admin.top) assert.ok(!below.includes(i.label), i.label);
+  assert.ok(!menuFor("EDITOR").top.some((i) => i.label === "Dashboard"));
 });

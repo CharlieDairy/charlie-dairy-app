@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { findNavItem, visibleSections } from "@/lib/nav";
+import { findNavItem, menuFor } from "@/lib/nav";
 import MobileNav from "@/components/MobileNav";
 import { homeFor } from "@/lib/modules";
 
@@ -52,11 +52,12 @@ const SECTION_ICON: Record<string, ReactNode> = {
 // while the page scrolls (sticky, with its own scrollbar for the long menu);
 // on a phone it is replaced by MobileNav.
 export default function AppSidebar({ role }: { role: string }) {
-  const sections = visibleSections(role);
+  const { top, sections } = menuFor(role);
   const pathname = usePathname();
 
   const current = findNavItem(pathname);
-  const activeSectionKey = current?.section.key ?? null;
+  const onTop = top.some((i) => i.label === current?.item.label);
+  const activeSectionKey = onTop ? null : (current?.section.key ?? null);
 
   // Collapsed-section keys, persisted per-browser. Defaults to Today open
   // plus whichever section contains the page you're on.
@@ -105,6 +106,21 @@ export default function AppSidebar({ role }: { role: string }) {
           </span>
         </Link>
         <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 text-sm [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.25)_transparent]">
+          <div className="mb-2 flex flex-col gap-0.5 border-b border-white/15 pb-2">
+            {top.map((item) => {
+              const active = current?.item.label === item.label;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${active ? "bg-white/15 text-white" : "text-green-50 hover:bg-white/10 hover:text-white"}`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
           {sections.map((s) => {
             const isOpen = hydrated ? !collapsed.has(s.key) : s.key === activeSectionKey || s.key === "today";
             const isActiveSection = s.key === activeSectionKey;

@@ -184,6 +184,19 @@ export function visibleSections(role: string): NavSection[] {
   return NAV_SECTIONS.map((s) => ({ ...s, items: s.items.flatMap(listed) })).filter((s) => s.items.length > 0);
 }
 
+/** The screens opened most, listed at the very top of the menu, above the sections (the owner's order). */
+const TOP_SCREENS = ["/admin", "/entry/daily", "/admin/watch", "/admin/reports/cash-register"];
+
+/** The menu as it is drawn: the top screens first, then the sections without them. */
+export function menuFor(role: string): { top: NavItem[]; sections: NavSection[] } {
+  const seen = visibleSections(role);
+  const all = seen.flatMap((s) => s.items);
+  return {
+    top: TOP_SCREENS.flatMap((href) => all.filter((i) => i.href === href)),
+    sections: seen.map((s) => ({ ...s, items: s.items.filter((i) => !TOP_SCREENS.includes(i.href)) })).filter((s) => s.items.length > 0),
+  };
+}
+
 /** Screens left out of the menu that this role may still open. */
 export function hiddenScreens(role: string): NavItem[] {
   return NAV_SECTIONS.flatMap((s) => s.items).filter((i) => i.hidden && roleCanOpenPath(role, i.href));
