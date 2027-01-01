@@ -111,6 +111,7 @@ export type CustomerSaleRow = {
   litres: number;
   rate: number | null;
   amount: number;
+  shift: "MORNING" | "AFTERNOON" | "EVENING" | null;
 };
 
 export type CustomerPaymentRow = {
@@ -127,7 +128,7 @@ export async function getCustomerDetail(buyer: string): Promise<{ openingBalance
     prisma.milkSale.findMany({
       where: { buyer, ...REAL_BILLING },
       orderBy: { date: "desc" },
-      select: { id: true, date: true, litres: true, rate: true, amount: true },
+      select: { id: true, date: true, litres: true, rate: true, amount: true, shift: true },
     }),
     prisma.customerPayment.findMany({
       where: { buyer },

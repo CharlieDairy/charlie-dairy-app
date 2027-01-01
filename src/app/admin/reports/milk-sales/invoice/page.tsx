@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatRs } from "@/lib/format";
 import { getCustomerDetail } from "@/lib/reports/milkSalesByCustomer";
-import { OPENING_DATE } from "@/lib/reports/arAging";
+import { customerAccount } from "@/lib/reports/customerAccount";
 import PrintButton from "../PrintButton";
 
 function fmtDate(d: Date): string {
@@ -18,20 +18,7 @@ export default async function CustomerInvoicePage({
   if (!buyer) notFound();
 
   const { openingBalance, sales, payments } = await getCustomerDetail(buyer);
-  const totalSales = sales.reduce((sum, s) => sum + s.amount, 0);
-  const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-  const outstanding = openingBalance + totalSales - totalPaid;
-
-  // Combine into one chronological statement, oldest first — a running
-  // ledger view rather than two separate tables (Channab frames this as
-  // "invoice generation" / "payments logged against invoices").
-  const lines = [
-    ...(openingBalance ? [{ date: OPENING_DATE, kind: "Brought forward" as const, detail: "Owed before 1 September 2026", amount: openingBalance }] : []),
-    ...sales.map((s) => ({ date: s.date, kind: "Sale" as const, detail: `${s.litres} L${s.rate ? ` @ Rs ${s.rate.toFixed(2)}/L` : ""}`, amount: s.amount })),
-    ...payments.map((p) => ({ date: p.date, kind: "Payment" as const, detail: `${p.mode}${p.notes ? ` — ${p.notes}` : ""}`, amount: -p.amount })),
-  ].sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  let running = 0;
+  const account = customerAccount(openingBalance, sales, payments);
 
   return (
     <div className="flex flex-col gap-6 max-w-3xl mx-auto print:max-w-none">
@@ -62,28 +49,42 @@ export default async function CustomerInvoicePage({
           <thead>
             <tr className="text-xs text-neutral-500 border-b border-neutral-200">
               <th className="text-left py-2 font-normal">Date</th>
-              <th className="text-left py-2 font-normal">Type</th>
-              <th className="text-left py-2 font-normal">Detail</th>
-              <th className="text-right py-2 font-normal">Amount</th>
+              <th className="text-right py-2 font-normal">Litres</th>
+              <th className="text-right py-2 font-normal">Rate</th>
+              <th className="text-right py-2 font-normal">Amount due</th>
+              <th className="text-right py-2 font-normal">Collected</th>
               <th className="text-right py-2 font-normal">Balance</th>
             </tr>
           </thead>
           <tbody>
-            {lines.map((line, i) => {
-              running += line.amount;
-              return (
-                <tr key={i} className="border-b border-neutral-100">
-                  <td className="py-2">{fmtDate(line.date)}</td>
-                  <td className="py-2">{line.kind}</td>
-                  <td className="py-2 text-neutral-500">{line.detail}</td>
-                  <td className="py-2 text-right">{line.amount < 0 ? `(${formatRs(-line.amount)})` : formatRs(line.amount)}</td>
-                  <td className="py-2 text-right font-medium">{formatRs(running)}</td>
-                </tr>
-              );
-            })}
-            {lines.length === 0 && (
+            {openingBalance !== 0 && (
+              <tr className="border-b border-neutral-100">
+                <td className="py-2" colSpan={5}>Owed on 31 Aug 2026</td>
+                <td className="py-2 text-right font-medium">{formatRs(openingBalance)}</td>
+              </tr>
+            )}
+            {account.lines.map(({ date, balance, sale, payment }) => (
+              <tr key={sale?.id ?? payment!.id} className="border-b border-neutral-100">
+                <td className="py-2">{fmtDate(date)}</td>
+                {sale ? (
+                  <>
+                    <td className="py-2 text-right">{sale.litres} L</td>
+                    <td className="py-2 text-right">{sale.rate !== null ? `Rs ${sale.rate.toFixed(2)}` : "—"}</td>
+                    <td className="py-2 text-right">{formatRs(sale.amount)}</td>
+                    <td />
+                  </>
+                ) : (
+                  <>
+                    <td className="py-2 text-neutral-500" colSpan={3}>Received ({payment!.mode === "BANK" ? "Bank" : "Cash"}){payment!.notes ? ` — ${payment!.notes}` : ""}</td>
+                    <td className="py-2 text-right">{formatRs(payment!.amount)}</td>
+                  </>
+                )}
+                <td className="py-2 text-right font-medium">{formatRs(balance)}</td>
+              </tr>
+            ))}
+            {account.lines.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-4 text-center text-neutral-400">No activity recorded for this customer.</td>
+                <td colSpan={6} className="py-4 text-center text-neutral-400">No activity recorded for this customer.</td>
               </tr>
             )}
           </tbody>
@@ -99,15 +100,15 @@ export default async function CustomerInvoicePage({
             )}
             <div className="flex justify-between py-1">
               <span className="text-neutral-500">Total Sales</span>
-              <span>{formatRs(totalSales)}</span>
+              <span>{formatRs(account.due)}</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-neutral-500">Total Paid</span>
-              <span>{formatRs(totalPaid)}</span>
+              <span>{formatRs(account.collected)}</span>
             </div>
             <div className="flex justify-between py-2 border-t border-neutral-200 font-semibold text-base">
               <span>Outstanding Balance</span>
-              <span>{formatRs(outstanding)}</span>
+              <span>{formatRs(account.closing)}</span>
             </div>
           </div>
         </div>

@@ -13,10 +13,12 @@ import MilkSalesLedger from "@/app/entry/milk-sale/MilkSalesLedger";
 import WithdrawalWarningBanner from "@/components/WithdrawalWarningBanner";
 import PeriodBar from "@/components/PeriodBar";
 import RecordPaymentButton from "./RecordPaymentButton";
+import CustomerAccount from "./CustomerAccount";
+import { customerAccount } from "@/lib/reports/customerAccount";
 import RecordActions from "@/components/RecordActions";
 import { getLiveUser, hasPermission } from "@/lib/access";
 import { deleteConfirm } from "@/lib/deleteConfirm";
-import { updateCustomerPayment, deleteCustomerPayment, updateMilkUsage, deleteMilkUsage } from "./recordActions";
+import { updateMilkUsage, deleteMilkUsage } from "./recordActions";
 
 const USE_LABEL: Record<string, string> = { CALF_USE: "Calf use", FARM_USE: "Farm use", EMPLOYEE_USE: "Farm employee" };
 
@@ -56,6 +58,8 @@ export default async function MilkSalesPage({
     params.buyer ? getCustomerDetail(params.buyer) : null,
     getActiveWithdrawals(),
   ]);
+
+  const account = params.buyer && detail ? customerAccount(detail.openingBalance, detail.sales, detail.payments, range) : null;
 
   const customerIdByName = new Map(customers.map((c) => [c.name, c.id]));
   const ledgerRows: LedgerSaleRow[] = sales.map((s) => ({
@@ -122,16 +126,30 @@ export default async function MilkSalesPage({
 
       <PeriodBar period={period} from={from} to={to} extraParams={params.buyer ? { buyer: params.buyer } : undefined} />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatCard label="1st Sale" value={`${morning.toLocaleString()} L`} />
-        <StatCard label="2nd Sale" value={`${afternoon.toLocaleString()} L`} />
-        <StatCard label="3rd Sale" value={`${evening.toLocaleString()} L`} />
-        <StatCard label="Total" value={`${total.toLocaleString()} L · ${formatRs(totalAmount)}`} />
-      </div>
-
       <WithdrawalWarningBanner withdrawals={activeWithdrawals} />
 
-      <MilkSalesLedger sales={ledgerRows} showSessions customers={customers} isAdmin={canEdit} deleteNeedsApproval={needsApproval} />
+      {account && params.buyer ? (
+        <CustomerAccount
+          buyer={params.buyer}
+          customerNames={customers.map((c) => c.name)}
+          account={account}
+          start={range.start}
+          canEdit={canEditMilk}
+          canDelete={canDeleteMilk}
+          needsApproval={needsApproval}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <StatCard label="1st Sale" value={`${morning.toLocaleString()} L`} />
+            <StatCard label="2nd Sale" value={`${afternoon.toLocaleString()} L`} />
+            <StatCard label="3rd Sale" value={`${evening.toLocaleString()} L`} />
+            <StatCard label="Total" value={`${total.toLocaleString()} L · ${formatRs(totalAmount)}`} />
+          </div>
+
+          <MilkSalesLedger sales={ledgerRows} showSessions customers={customers} isAdmin={canEdit} deleteNeedsApproval={needsApproval} />
+        </>
+      )}
 
       {!params.buyer && (
         <Card>
@@ -176,56 +194,6 @@ export default async function MilkSalesPage({
               {usage.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-3 text-center text-neutral-400">No internal use recorded in this period.</td>
-                </tr>
-              )}
-            </tbody>
-          </table></div>
-        </Card>
-      )}
-
-      {detail && params.buyer && (
-        <Card>
-          <h2 className="font-semibold text-text mb-3">{params.buyer} — Payments</h2>
-          {detail.openingBalance !== 0 && (
-            <p className="mb-2 text-sm text-neutral-600">Owed before 1 September 2026: <b>{formatRs(detail.openingBalance)}</b>. Payments clear this first.</p>
-          )}
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead>
-              <tr className="text-xs text-neutral-500">
-                <th className="text-left py-1 font-normal">Date</th>
-                <th className="text-left py-1 font-normal">Mode</th>
-                <th className="text-right py-1 font-normal">Amount</th>
-                <th className="py-1 font-normal"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {detail.payments.map((p) => (
-                <tr key={p.id} className="border-t border-neutral-100">
-                  <td className="py-1">{fmtDate(p.date)}</td>
-                  <td className="py-1">{p.mode}</td>
-                  <td className="py-1 text-right">{formatRs(p.amount)}</td>
-                  <td className="py-1 text-right">
-                    <RecordActions
-                      id={p.id}
-                      title={`Payment ${fmtDate(p.date)}`}
-                      canEdit={canEditMilk}
-                      canDelete={canDeleteMilk}
-                      updateAction={updateCustomerPayment}
-                      deleteAction={deleteCustomerPayment}
-                      deleteConfirm={deleteConfirm(needsApproval, `the ${formatRs(p.amount)} payment on ${fmtDate(p.date)}`, "Its Cash Register entry is removed too.")}
-                      fields={[
-                        { name: "date", label: "Date", type: "date", value: fmtDate(p.date), required: true },
-                        { name: "amount", label: "Amount", type: "number", step: "1", value: String(p.amount), required: true },
-                        { name: "mode", label: "Mode", type: "select", required: true, value: p.mode, options: [{ value: "CASH", label: "Cash" }, { value: "BANK", label: "Bank" }] },
-                        { name: "notes", label: "Notes", type: "textarea", value: "" },
-                      ]}
-                    />
-                  </td>
-                </tr>
-              ))}
-              {detail.payments.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="py-3 text-center text-neutral-400">No payments recorded yet.</td>
                 </tr>
               )}
             </tbody>
