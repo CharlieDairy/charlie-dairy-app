@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { deleteConfirm } from "@/lib/deleteConfirm";
-import { submitMilking, updateMilking, deleteMilking, type FormState } from "./actions";
+import { updateMilking, deleteMilking, type FormState } from "./actions";
 import { useKeptForm } from "@/components/useKeptForm";
 
 export type DisplayRow = {
@@ -57,19 +58,12 @@ export default function MilkEntryPanel({
   /** the farm manager's delete is a request the Admin has to approve */
   deleteNeedsApproval?: boolean;
 }) {
-  const [adding, setAdding] = useState<{ cowId: string; date: string } | null>(null);
   const [editing, setEditing] = useState<DisplayRow | null>(null);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setAdding({ cowId: "", date: defaultDate })}
-          className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark"
-        >
-          + Add Milk Records
-        </button>
+        <Link href={`/entry/daily?date=${defaultDate}`} className="link-btn link-btn-primary">Enter milk on the Day Sheet</Link>
       </div>
 
       <div className="overflow-x-auto bg-white border border-border rounded-xl shadow-sm">
@@ -104,13 +98,9 @@ export default function MilkEntryPanel({
                 <td className="px-3 py-2 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     {r.showAdd && r.cowId && (
-                      <button
-                        type="button"
-                        onClick={() => setAdding({ cowId: r.cowId!, date: r.date })}
-                        className="inline-block text-xs rounded-full px-3 py-1 bg-primary text-white font-semibold hover:bg-primary-dark"
-                      >
+                      <Link href={`/entry/daily?date=${r.date}`} className="inline-block text-xs rounded-full px-3 py-1 bg-primary text-white font-semibold hover:bg-primary-dark">
                         + Add
-                      </button>
+                      </Link>
                     )}
                     {hasData(r) && canEdit && (
                       <button type="button" onClick={() => setEditing(r)} title="Edit" aria-label={`Edit ${r.tag} ${r.date}`} className="p-1.5 rounded border border-border text-text-muted hover:bg-primary-light">
@@ -140,9 +130,6 @@ export default function MilkEntryPanel({
         </table>
       </div>
 
-      {adding && (
-        <AddMilkModal cows={cows} rows={rows} mode={mode} listDate={defaultDate} startCowId={adding.cowId} startDate={adding.date} onClose={() => setAdding(null)} />
-      )}
       {editing && <EditMilkModal key={editing.key} cows={cows} row={editing} onClose={() => setEditing(null)} />}
     </div>
   );
@@ -203,145 +190,6 @@ function LitresFields({ initial }: { initial?: { morning: number | null; afterno
         </div>
       ))}
     </div>
-  );
-}
-
-// Add Milk Records: stays open after each save so a whole milking can be
-// keyed in one animal after another -- "Save & Next" saves, clears the litres
-// and moves to the next animal that still needs a record. "Done" closes it,
-// and the table behind has been refreshing the whole time.
-function AddMilkModal({
-  cows,
-  rows,
-  mode,
-  listDate,
-  startCowId,
-  startDate,
-  onClose,
-}: {
-  cows: Cow[];
-  rows: DisplayRow[];
-  mode: "day" | "log";
-  listDate: string;
-  startCowId: string;
-  startDate: string;
-  onClose: () => void;
-}) {
-  const router = useRouter();
-  const [cowId, setCowId] = useState(startCowId);
-  const [date, setDate] = useState(startDate);
-  const [saved, setSaved] = useState<{ id: string; tag: string; litres: number }[]>([]);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, setPending] = useState(false);
-  const [formKey, setFormKey] = useState(0);
-  const closeAfter = useRef(false);
-
-  const savedIds = new Set(saved.map((s) => s.id));
-  const recordedOnList = new Set(
-    mode === "day" && date === listDate ? rows.filter((r) => r.cowId && hasData(r)).map((r) => r.cowId as string) : [],
-  );
-  const isDone = (id: string) => savedIds.has(id) || recordedOnList.has(id);
-  const remaining = cows.filter((c) => !isDone(c.id)).length;
-
-  function nextCow(afterId: string): string {
-    const start = cows.findIndex((c) => c.id === afterId);
-    const ordered = [...cows.slice(start + 1), ...cows.slice(0, Math.max(start, 0))];
-    return ordered.find((c) => c.id !== afterId && !isDone(c.id))?.id ?? "";
-  }
-
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const tag = cows.find((c) => c.id === cowId)?.tag ?? "";
-    const litres = ["morning", "afternoon", "evening"].reduce((n, k) => n + (Number(fd.get(k)) || 0), 0);
-    setPending(true);
-    setMessage(null);
-    let res: FormState;
-    try {
-      res = await submitMilking(undefined, fd);
-    } catch {
-      res = { success: false, message: "Something went wrong. Please try again." };
-    }
-    setPending(false);
-    if (!res?.success) {
-      if (res?.savedSome) router.refresh(); // part of it is saved: show it in the table behind
-      setMessage({ ok: false, text: res?.message ?? "Could not save." });
-      return;
-    }
-    router.refresh();
-    setSaved((s) => [...s, { id: cowId, tag, litres }]);
-    if (closeAfter.current) {
-      onClose();
-      return;
-    }
-    const next = nextCow(cowId);
-    setCowId(next);
-    setFormKey((k) => k + 1);
-    setMessage({ ok: true, text: next ? `Saved cow ${tag}. Next animal selected.` : `Saved cow ${tag}. That was the last animal on the list.` });
-  }
-
-  return (
-    <ModalShell title="Add Milk Records" subtitle="Save & Next keeps this window open so you can enter one animal after another." onClose={onClose}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-5 px-6 py-5">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="m-cow" className="text-sm font-semibold text-text">Animal tag</label>
-            <select id="m-cow" name="cowId" required value={cowId} onChange={(e) => setCowId(e.target.value)} className={FIELD}>
-              <option value="">Select a cow…</option>
-              {cows.map((c) => (
-                <option key={c.id} value={c.id}>{c.tag}{isDone(c.id) ? "  ✓ recorded" : ""}</option>
-              ))}
-            </select>
-            <p className="text-xs text-text-muted">{remaining} of {cows.length} animals still to record{date === listDate ? "" : " (for this list's date)"}.</p>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="m-date" className="text-sm font-semibold text-text">Record date</label>
-            <input id="m-date" name="date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={FIELD} />
-            <p className="text-xs text-text-muted">One record per animal per day. All sessions go in the same record.</p>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2" key={formKey}>
-          <div>
-            <h3 className="text-sm font-bold text-text">Milk Quantities</h3>
-            <p className="text-xs text-primary">Enter litres for each session. Leave a session blank if it was not recorded.</p>
-          </div>
-          <LitresFields />
-        </div>
-
-        {message && (
-          <p className={`rounded-lg px-3 py-2 text-sm ${message.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`} role="status">
-            {message.text}
-          </p>
-        )}
-
-        {saved.length > 0 && (
-          <div className="rounded-lg border border-border bg-neutral-50 px-3 py-2">
-            <p className="text-xs font-semibold text-text-muted">Saved in this window ({saved.length})</p>
-            <p className="mt-1 flex flex-wrap gap-1.5">
-              {saved.map((s, i) => (
-                <span key={i} className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-text ring-1 ring-border">
-                  {s.tag} · {s.litres.toFixed(1)} L
-                </span>
-              ))}
-            </p>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          <button type="button" onClick={onClose} className="order-1 rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-semibold text-text-muted hover:bg-primary-light">
-            {saved.length > 0 ? "Done" : "Cancel"}
-          </button>
-          <button type="submit" onClick={() => (closeAfter.current = false)} disabled={pending} className="order-3 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark disabled:opacity-60">
-            {pending ? "Saving…" : "Save & Next →"}
-          </button>
-          <button type="submit" onClick={() => (closeAfter.current = true)} disabled={pending} className="order-2 rounded-lg border border-primary bg-white px-4 py-2.5 text-sm font-semibold text-primary-dark hover:bg-primary-light disabled:opacity-60">
-            Save &amp; Close
-          </button>
-        </div>
-      </form>
-    </ModalShell>
   );
 }
 

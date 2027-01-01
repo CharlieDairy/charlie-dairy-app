@@ -58,7 +58,7 @@ export const dataEntryRules: Rule[] = [
           severity: "MEDIUM",
           title: `${thin.length} recent day${thin.length === 1 ? "" : "s"} have fewer milk records than usual`,
           detail: `A normal day has about ${Math.round(baseline)} cow-shift records. ${thin.map((t) => `${listDates([t.date])}: ${t.n}`).join("; ")}. Some cows or sessions were probably not entered.`,
-          suggestion: "Open Milking Entry for those days: rows shaded red or amber show which cows still need a record.",
+          suggestion: "Open the Day Sheet for those days and fill the empty boxes. In the Milking Register, rows shaded red or amber show which cows still need a record.",
           metric: { baseline, days: thin },
         },
       ];
@@ -83,7 +83,7 @@ export const dataEntryRules: Rule[] = [
           severity: missing.length >= 3 ? "HIGH" : "MEDIUM",
           title: `Milk was produced but no sale was recorded on ${missing.length} day${missing.length === 1 ? "" : "s"}`,
           detail: `${listDates(missing)}. Without sales entries the reconciliation shows all that milk as unaccounted, and customers' balances are understated.`,
-          suggestion: `Record each day's sales on Milk Sale Entry (and calf / farm / employee use as internal use). ${ADMIN_NOTE}`,
+          suggestion: `Record each day's sales and calf / farm / employee use on the Day Sheet. ${ADMIN_NOTE}`,
           metric: { dates: missing },
         },
       ];
@@ -104,7 +104,7 @@ export const dataEntryRules: Rule[] = [
           severity: days >= 8 ? "HIGH" : "MEDIUM",
           title: `No cash entries for ${days} days`,
           detail: `The last Cash Register entry is dated ${key(last.date)}. The cash book, cash flow and profit are out of date by that much.`,
-          suggestion: `Enter the missing receipts and payments (Cash Entry, or Bulk Data for a sheet). ${ADMIN_NOTE}`,
+          suggestion: `Enter the missing receipts and payments (Cash In and Cash Out in the Cash Book, or Bulk Data for a sheet). ${ADMIN_NOTE}`,
           metric: { lastEntry: key(last.date), daysSince: days },
         },
       ];

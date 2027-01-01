@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccess, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
-import { reqDate, reqEnum, reqId, reqNum, reqText, optDate, optNum, optText } from "@/lib/validate";
+import { reqDate, reqEnum, reqId, reqText, optDate, optNum, optText } from "@/lib/validate";
 
 const GENDERS = ["FEMALE", "MALE", "UNKNOWN"] as const;
 const STATUSES = ["MILKING", "DRY", "HEIFER", "CALF", "INSEMINATED", "SOLD", "DEAD"] as const;
@@ -190,34 +190,6 @@ async function updateCowDetailsImpl(_prev: FormState, formData: FormData): Promi
   revalidatePath(`/admin/cows/${id}`);
   revalidatePath("/admin/cows");
   return { success: true, message: "Cow details updated." };
-}
-
-export async function addWeightRecord(_prev: FormState, formData: FormData): Promise<FormState> {
-  return runAction(() => addWeightRecordImpl(_prev, formData));
-}
-
-async function addWeightRecordImpl(_prev: FormState, formData: FormData): Promise<FormState> {
-  const user = await requirePermission("weight", "CREATE");
-  const cowId = reqId(formData, "cowId", "Animal");
-  const date = reqDate(formData, "date", "Date");
-  assertNotBackdated(date, user, "Date");
-  const weightKg = reqNum(formData, "weightKg", "Weight", { positive: true, max: 2000, decimals: 1 });
-
-  const cow = await prisma.cow.findUnique({ where: { id: cowId }, select: { id: true } });
-  if (!cow) throw new ValidationError("Animal not found.");
-
-  const duplicate = await prisma.weightRecord.findFirst({
-    where: { cowId, date, weightKg, createdAt: { gte: new Date(Date.now() - 120_000) } },
-    select: { id: true },
-  });
-  if (duplicate) throw new ValidationError("This weight was just recorded, so it wasn't saved twice.");
-
-  await prisma.weightRecord.create({
-    data: { cowId, date, weightKg, enteredBy: user.name },
-  });
-
-  revalidatePath(`/admin/cows/${cowId}`);
-  return { success: true, message: `Weight recorded: ${weightKg} kg.` };
 }
 
 export async function addCowMovement(_prev: FormState, formData: FormData): Promise<FormState> {

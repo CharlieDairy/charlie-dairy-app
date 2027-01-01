@@ -27,7 +27,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/activity", label: "Farm Manager Activity" },
       { href: "/admin/approvals", label: "Delete Approvals" },
       { href: "/entry/milking", label: "Milking Register", group: "Correct a record" },
-      { href: "/entry/milk-sale", label: "Milk Sale Entry", group: "Correct a record" },
     ],
   },
   {
@@ -38,12 +37,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/cows", label: "Herd List" },
       { href: "/entry/breeding/board", label: "Breeding Board" },
       { href: "/admin/cows/add", label: "Add Animal" },
-      // replaced by Animal Event; they still open from Hidden Screens
-      { href: "/entry/breeding/reproduction", label: "Heat, A.I. and PD forms", hidden: true },
-      { href: "/entry/breeding/calving", label: "Calving form", hidden: true },
-      { href: "/entry/health/treatment", label: "Treatment form", hidden: true },
-      { href: "/entry/health/vaccination", label: "Vaccination form", hidden: true },
-      { href: "/entry/weight", label: "Weight form", hidden: true },
     ],
   },
   {
@@ -51,7 +44,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Stock",
     items: [
       { href: "/admin/reports/feed", label: "Feed Stock" },
-      { href: "/entry/feed", label: "Feed Entry" },
       { href: "/admin/health/medicines/stock", label: "Medicine Stock" },
     ],
   },
@@ -126,7 +118,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/more-screens", label: "Hidden Screens", group: "Data" },
       // not in use: no menu entry, but still reachable from Hidden Screens
       { href: "/entry/team/attendance", label: "Attendance", hidden: true },
-      { href: "/entry/team/mark-absence", label: "Mark Absence", hidden: true },
       { href: "/admin/team/attendance-calendar", label: "Attendance Calendar", hidden: true },
       { href: "/admin/team/attendance-reports", label: "Attendance Reports", hidden: true },
       { href: "/admin/health/scoring", label: "Health Score Dashboard", hidden: true },

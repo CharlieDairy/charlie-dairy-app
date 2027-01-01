@@ -80,14 +80,14 @@ export default async function MilkSalesPage({
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-semibold text-neutral-900">Milk Sales</h1>
         <div className="flex items-center gap-2">
-          <Link href="/entry/milk-sale" className="link-btn link-btn-primary">+ Record a sale →</Link>
+          <Link href="/entry/daily" className="link-btn link-btn-primary">+ Record a sale →</Link>
           <Link href={`/admin/reports/cash-register?add=in&for=milk${params.buyer ? `&customer=${encodeURIComponent(params.buyer)}` : ""}`} className="link-btn link-btn-primary">+ Record payment →</Link>
           <a href="/api/bulk/export?type=milkSales" className="bg-neutral-800 text-white rounded-md px-3 py-2 text-sm font-medium hover:bg-neutral-900">
             Download CSV
           </a>
         </div>
       </div>
-      <p className="text-sm font-semibold text-neutral-500 -mt-4">Sales are recorded on Milk Sale Entry — this page is a browsable report of what&apos;s already been recorded.</p>
+      <p className="text-sm font-semibold text-neutral-500 -mt-4">Sales are recorded on the Day Sheet — this page is a browsable report of what&apos;s already been recorded.</p>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-3">
         <span className="text-xs font-semibold text-text-muted">CUSTOMER</span>
@@ -146,7 +146,7 @@ export default async function MilkSalesPage({
       {!params.buyer && (
         <Card>
           <h2 className="font-semibold text-text mb-1">Milk used on the farm</h2>
-          <p className="text-xs text-text-muted mb-3">Calf, farm and employee use in this period (recorded from Milk Sale Entry).</p>
+          <p className="text-xs text-text-muted mb-3">Calf, farm and employee use in this period (recorded on the Day Sheet).</p>
           <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead>
               <tr className="text-xs text-neutral-500">

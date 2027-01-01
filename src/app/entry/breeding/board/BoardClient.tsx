@@ -65,7 +65,7 @@ function Row({ row, date }: { row: BoardRow; date: string }) {
           );
         })}
         {row.breeding.code === "DUE_TO_CALVE" && (
-          <Link href="/entry/breeding/calving" className="rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800">Record calving</Link>
+          <Link href="/entry/animal" className="rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800">Record calving</Link>
         )}
       </form>
     </li>

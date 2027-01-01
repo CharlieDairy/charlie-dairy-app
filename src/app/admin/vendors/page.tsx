@@ -35,7 +35,7 @@ export default async function VendorsPage({
         <AddVendorToggle />
       </div>
       <p className="text-base font-semibold text-neutral-600">
-        Suppliers with contact details and their spend summary in one place. Matched by name against Cash Entry&apos;s
+        Suppliers with contact details and their spend summary in one place. Matched by name against the Cash Book&apos;s
         Party field, so any past payment to a matching name shows up here automatically.
       </p>
 

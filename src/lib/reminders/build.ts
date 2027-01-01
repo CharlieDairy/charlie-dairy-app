@@ -190,7 +190,7 @@ export function healthPlan(input: Pick<ReminderInput, "vaccines" | "deworming">)
 function health(input: ReminderInput): Reminder[] {
   const out: Reminder[] = [];
   for (const row of healthPlan(input)) {
-    const href = "/entry/health/vaccination";
+    const href = "/entry/animal";
     const push = (urgency: Urgency, title: string, detail: string) => out.push({ key: `health:${row.name}`, topic: "Health", urgency, title, detail, href });
     if (!row.nextDue) {
       push("overdue", `No record of ${row.name}`, `It should be given every ${plural(row.everyDays)}. If it was given, record it with its date.`);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { animalEventHref } from "@/lib/animalEvents";
 import { notFound } from "next/navigation";
 import { getCowProfile } from "@/lib/reports/cowProfile";
 import { getLabelMap, labelFor } from "@/lib/masterData";
@@ -6,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import { resolvePeriod } from "@/lib/period";
 import { getCowScore, type ScoreCategory } from "@/lib/reports/scoring";
 import CowEditForm from "../CowEditForm";
-import WeightForm from "../WeightForm";
 import MovementForm from "../MovementForm";
 import LactationChart from "../LactationChart";
 import WeightChart from "../WeightChart";
@@ -262,7 +262,7 @@ export default async function CowProfilePage({
           </div>
         )}
         <div className="border-t border-neutral-100 pt-3">
-          <WeightForm cowId={cow.id} />
+          <Link href={animalEventHref(cow.id, "weight")} className="link-btn link-btn-primary">+ Weight</Link>
         </div>
       </div>
 
@@ -310,8 +310,8 @@ export default async function CowProfilePage({
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-semibold text-neutral-900">Health</h2>
           <div className="flex items-center gap-3">
-            <Link href="/entry/health/vaccination" className="link-btn link-btn-primary">+ Vaccination</Link>
-            <Link href="/entry/health/treatment" className="link-btn link-btn-primary">+ Treatment</Link>
+            <Link href={animalEventHref(cow.id, "vaccine")} className="link-btn link-btn-primary">+ Vaccination</Link>
+            <Link href={animalEventHref(cow.id, "treatment")} className="link-btn link-btn-primary">+ Treatment</Link>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

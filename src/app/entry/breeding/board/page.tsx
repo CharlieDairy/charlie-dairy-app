@@ -36,7 +36,7 @@ export default async function BreedingBoardPage() {
         <p className="text-sm text-neutral-500">
           Where every animal is in the breeding cycle, and what to do next. Calved, then waiting for heat, then inseminated. The pregnancy check is due on day {FOLLOW_UP.checkDueDays}
           and must be confirmed by day {FOLLOW_UP.confirmByDays}. One tap records the update; the full forms are on{" "}
-          <Link className="link-btn" href="/entry/breeding/reproduction">Reproduction Entry</Link>.
+          <Link className="link-btn" href="/entry/animal">Animal Event</Link>.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

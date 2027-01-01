@@ -72,9 +72,6 @@ export default function MobileNav({ role }: { role: string }) {
       group: "The day",
       items: [
         { href: "/entry/daily", label: "Day Sheet" },
-        { href: "/entry/milking", label: "Milking" },
-        { href: "/entry/milk-sale", label: "Milk Sale" },
-        { href: "/entry/feed", label: "Feed" },
       ],
     },
     {
@@ -113,7 +110,7 @@ export default function MobileNav({ role }: { role: string }) {
   const tabs: { key: string; label: string; href: string; icon: ReactNode; active: boolean }[] = [
     { key: "home", label: "Home", href: home, icon: IHome, active: pathname === home || (home === "/entry" && pathname === "/admin") },
     { key: "milk", label: canAdd ? "Day Sheet" : "Milk", href: milkHref, icon: IMilk, active: matches(pathname, "/entry/daily") || matches(pathname, "/entry/milking") ||matches(pathname, "/admin/reports/herd") || matches(pathname, "/admin/reports/milk-analytics") },
-    { key: "sales", label: "Sales", href: "/admin/reports/milk-sales", icon: ISales, active: matches(pathname, "/admin/reports/milk-sales") || matches(pathname, "/entry/milk-sale") },
+    { key: "sales", label: "Sales", href: "/admin/reports/milk-sales", icon: ISales, active: matches(pathname, "/admin/reports/milk-sales") },
   ];
 
   const tabClass = (active: boolean) =>

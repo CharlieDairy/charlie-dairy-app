@@ -19,9 +19,9 @@ export default async function ReconciliationPage({
       <h1 className="text-2xl font-semibold text-neutral-900">Production Reconciliation</h1>
       <p className="text-base font-semibold text-neutral-600">
         Full chain from daily production to what actually reached the market: Produced, minus Calf Use, Farm Use and
-        Employee Use (recorded on Milk Sale Entry), minus Recorded Sales. What&apos;s left is the true unexplained variance — it
+        Employee Use (recorded on the Day Sheet), minus Recorded Sales. What&apos;s left is the true unexplained variance — it
         should trend to zero once use and sales are both logged day to day. Calf/Farm/Employee Use is valued at the
-        farm&apos;s average sale rate as a notional cost (no cash actually moves, so it never creates a Cash Entry) —
+        farm&apos;s average sale rate as a notional cost (no cash actually moves, so it never creates a Cash Book entry) —
         historical sale volumes weren&apos;t migrated from the old spreadsheets, so early-date variance will show as
         fully unaccounted for.
       </p>
@@ -32,7 +32,7 @@ export default async function ReconciliationPage({
       </p>
 
       <div className="flex gap-3 text-xs">
-        <Link href="/entry/milk-sale" className="link-btn link-btn-primary">Record a Sale / Calf-Farm-Employee Use →</Link>
+        <Link href="/entry/daily" className="link-btn link-btn-primary">Record a Sale / Calf-Farm-Employee Use →</Link>
         <Link href="/admin/reports/ar-aging" className="link-btn">Customer / AR Aging →</Link>
       </div>
 

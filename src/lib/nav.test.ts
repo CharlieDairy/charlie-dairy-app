@@ -20,7 +20,10 @@ test("every menu entry points at a real page, once", () => {
 
 test("every screen under /admin and /entry is in the menu or in the hidden list", () => {
   // pages reached from inside another screen rather than from the menu
-  const inner = ["/entry/breeding/ai", "/entry/breeding/heat", "/entry/breeding/pregnancy-check", "/entry/milk-usage", "/admin/reports/milk-sales/invoice", "/admin/cash-books", "/entry/money", "/entry/cash", "/entry/team/salary"]; // the last four only forward to the Cash Book
+  const inner = ["/entry/milk-usage", "/admin/reports/milk-sales/invoice"];
+  // old addresses that only forward to the one screen that does the job now
+  inner.push("/admin/cash-books", "/entry/money", "/entry/cash", "/entry/team/salary", "/entry/team/mark-absence", "/entry/milk-sale", "/entry/feed", "/entry/weight", "/entry/health/treatment", "/entry/health/vaccination");
+  inner.push(...["reproduction", "ai", "heat", "pregnancy-check", "calving"].map((p) => `/entry/breeding/${p}`));
   const pages = ["admin", "entry"].flatMap((root) =>
     (readdirSync(path.join(app, root), { recursive: true }) as string[])
       .map((f) => `${root}/${f.replaceAll("\\", "/")}`)

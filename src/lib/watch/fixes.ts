@@ -43,15 +43,15 @@ export function fixLinks(f: Input): FixLink[] {
     case "cash.stale":
       return [CASH_ENTRY];
     case "feed.stale":
-      return [TODAY_SHEET, { label: "Open Feed Entry", href: "/entry/feed" }];
+      return [TODAY_SHEET];
     case "team.attendance-stale":
       return [{ label: "Mark attendance", href: "/entry/team/attendance" }];
 
     // ---- feed ----
     case "feed.negative-stock":
-      return [{ label: "Record feed received", href: "/entry/feed" }, { label: "Open Feed Overview", href: "/admin/reports/feed" }];
+      return [{ label: "Record feed received", href: "/entry/daily" }, { label: "Open Feed Overview", href: "/admin/reports/feed" }];
     case "feed.days-left":
-      return [{ label: "Record a feed purchase", href: "/entry/feed" }];
+      return [{ label: "Record a feed purchase", href: "/admin/reports/cash-register?add=out&for=feed" }];
     case "feed.unrated-receipts": {
       const feeds = Array.isArray(m.feeds) ? (m.feeds as { feed?: unknown }[]).map((x) => x.feed).filter((x): x is string => typeof x === "string") : [];
       // the last 365 days, the same window the finding counts
@@ -68,11 +68,11 @@ export function fixLinks(f: Input): FixLink[] {
 
     // ---- herd, breeding, health ----
     case "health.vaccination-overdue":
-      return [{ label: "Record a vaccination", href: "/entry/health/vaccination" }, { label: "Open Health Dashboard", href: "/admin/reports/health" }];
+      return [{ label: "Record a vaccination", href: "/entry/animal" }, { label: "Open Health Dashboard", href: "/admin/reports/health" }];
     case "breeding.pd-due":
-      return [{ label: "Record a pregnancy check", href: "/entry/breeding/pregnancy-check" }];
+      return [{ label: "Record a pregnancy check", href: "/entry/animal" }];
     case "breeding.calving-and-dry-off":
-      return f.key === "breeding.dry-off-due" ? [ANIMALS] : [{ label: "Record a calving", href: "/entry/breeding/calving" }, { label: "Open Breeding report", href: "/admin/reports/breeding" }];
+      return f.key === "breeding.dry-off-due" ? [ANIMALS] : [{ label: "Record a calving", href: "/entry/animal" }, { label: "Open Breeding report", href: "/admin/reports/breeding" }];
     case "herd.no-milk":
       return [TODAY_SHEET, { label: "Check the animals' status", href: "/admin/cows" }];
     case "herd.status-mismatch":
@@ -80,13 +80,13 @@ export function fixLinks(f: Input): FixLink[] {
     case "health.withdrawal":
       return [{ label: "Open Health Dashboard", href: "/admin/reports/health" }];
     case "weight.stale":
-      return [{ label: "Record weights", href: "/entry/weight" }];
+      return [{ label: "Record weights", href: "/entry/animal" }];
 
     // ---- records that contradict each other ----
     case "data.future-dated":
-      return [{ label: "Check Milking Entry", href: "/entry/milking?period=month" }, { label: "Check Milk Sales", href: "/admin/reports/milk-sales" }, CASH];
+      return [{ label: "Check Milking Register", href: "/entry/milking?period=month" }, { label: "Check Milk Sales", href: "/admin/reports/milk-sales" }, CASH];
     case "data.duplicate-milking":
-      return [{ label: "Open Milking Entry (Admin removes the duplicate)", href: "/entry/milking?period=month" }];
+      return [{ label: "Open Milking Register (Admin removes the duplicate)", href: "/entry/milking?period=month" }];
     case "data.unknown-buyers":
       return [{ label: "Open Customers", href: "/admin/customers" }, { label: "Open Milk Sales", href: "/admin/reports/milk-sales" }];
     case "data.feed-names":
@@ -103,7 +103,7 @@ export function fixLinks(f: Input): FixLink[] {
         links.push({ label: `Check Tag ${typeof r.tag === "string" ? r.tag : "?"} on ${shortDate(r.date)}`, href: `/entry/milking?date=${r.date}` });
         if (links.length >= 4) break;
       }
-      return links.length > 0 ? links : [{ label: "Open Milking Entry", href: "/entry/milking" }];
+      return links.length > 0 ? links : [{ label: "Open Milking Register", href: "/entry/milking" }];
     }
     case "sale.rate-mismatch":
       return [{ label: "Open Milk Sales", href: "/admin/reports/milk-sales" }, { label: "Open Customers", href: "/admin/customers" }];

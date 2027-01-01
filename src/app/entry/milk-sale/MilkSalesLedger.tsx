@@ -5,7 +5,7 @@ import { useState } from "react";
 import { formatRs } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { updateMilkSale, deleteMilkSale, type FormState } from "./actions";
-import type { CustomerOption } from "./MilkSaleForm";
+type CustomerOption = { id: string; name: string; agreedRate: number | null };
 import { useKeptForm } from "@/components/useKeptForm";
 
 export type LedgerSaleRow = {

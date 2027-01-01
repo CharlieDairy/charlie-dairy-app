@@ -42,14 +42,14 @@ export default async function CustomersPage({
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-semibold text-neutral-900">Customers</h1>
         <div className="flex items-center gap-3">
-          <Link href="/entry/milk-sale" className="link-btn link-btn-primary">+ Record a Sale</Link>
+          <Link href="/entry/daily" className="link-btn link-btn-primary">+ Record a Sale</Link>
           {canEdit && <AddCustomerToggle />}
         </div>
       </div>
       <p className="text-base font-semibold text-neutral-600">
         Milk buyers with contact details, payment terms, agreed rate and their sales summary in one place. Matched by
-        name against Milk Sale Entry&apos;s buyer field. Only an Admin can add a customer or change their agreed rate —
-        that rate is the fixed price Milk Sale Entry uses, so every sale is priced exactly as approved. The Admin and the farm
+        name against the Day Sheet&apos;s customer list. Only an Admin can add a customer or change their agreed rate —
+        that rate is the fixed price the Day Sheet uses, so every sale is priced exactly as approved. The Admin and the farm
         manager can make a customer active or inactive; an inactive customer is left out of the entry lists.
       </p>
 

@@ -123,7 +123,7 @@ const ALERT_TONE: Record<string, { border: string; bg: string }> = {
 
 const JUMP_LINKS: [string, string][] = [
   ["Animals", "/admin/cows"], ["Milk", "/entry/milking"], ["Sales", "/admin/reports/milk-sales"],
-  ["Breeding", "/admin/reports/breeding"], ["Vaccinations", "/entry/health/vaccination"], ["Feed & Inventory", "/admin/reports/feed"],
+  ["Breeding", "/admin/reports/breeding"], ["Vaccinations", "/admin/reports/health"], ["Feed & Inventory", "/admin/reports/feed"],
   ["Weight", "/admin/reports/weight"], ["Customers", "/admin/customers"], ["Team", "/admin/team"],
 ];
 
@@ -163,7 +163,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const checksDue = (bc.CHECK_DUE ?? 0) + (bc.CHECK_OVERDUE ?? 0);
   const alerts = [
     { title: "Breeding follow-up", count: breedingActions, detail: `${bc.CHECK_OVERDUE ?? 0} confirm overdue · ${bc.CHECK_DUE ?? 0} check due · ${bc.IN_HEAT ?? 0} in heat · ${waitingForHeat} waiting for heat`, href: "/entry/breeding/board", tone: "rose" as const },
-    { title: "Milk records pending", count: d.dailyMilk.missing, detail: `${d.dailyMilk.recorded} animals recorded today`, href: "/entry/milking", tone: "amber" as const },
+    { title: "Milk records pending", count: d.dailyMilk.missing, detail: `${d.dailyMilk.recorded} animals recorded today`, href: "/entry/daily", tone: "amber" as const },
     { title: "No vaccination record", count: d.neverVaccinated, detail: "Recorded coverage, not proof of immunity", href: "/admin/reports/health", tone: "sky" as const },
     { title: "Calving dates to review", count: d.overdueCalvings, detail: "Past expected date; confirm outcome", href: "/admin/reports/breeding", tone: "violet" as const },
     { title: "Incomplete sale quantities", count: d.missingQuantities, detail: "Milk reconciliation remains incomplete", href: "/admin/reports/milk-sales", tone: "amber" as const },
@@ -185,7 +185,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           <h1 className="text-2xl font-bold text-white">Charlie Dairy Farm</h1>
           <p className="text-sm text-green-100">Here&apos;s what&apos;s happening on the farm today.</p>
           <div className="flex flex-wrap gap-2 mt-1">
-            {operations && canWrite && <Link href="/entry/milking" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">Record milk</Link>}
+            {operations && canWrite && <Link href="/entry/daily" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">Record milk</Link>}
             {operations && canWrite && <Link href="/admin/cows/add" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">+ Animal</Link>}
             {operations && <Link href="/admin/reports/breeding" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">Breeding</Link>}
             {canWrite && <Link href="/admin/reports/cash-register?add=out" className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">Expense</Link>}

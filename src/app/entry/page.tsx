@@ -15,7 +15,6 @@ const groups: { title: string; tiles: Tile[] }[] = [
     title: "The day",
     tiles: [
       { href: "/entry/daily", label: "Day Sheet", desc: "The whole day on one sheet: milk by cow, sales, milk used, feed, notes", module: "milk" },
-      { href: "/entry/feed", label: "Feed Entry", desc: "A second delivery, or a feed the sheet does not have", module: "feed" },
     ],
   },
   {

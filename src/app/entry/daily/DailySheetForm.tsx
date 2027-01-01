@@ -264,7 +264,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
               </tr>
             </tfoot>
           </table>
-          <p className="text-xs text-neutral-500 mt-2">Leave a box empty if nothing was recorded. Another animal? Use Milking Entry.</p>
+          <p className="text-xs text-neutral-500 mt-2">Leave a box empty if nothing was recorded. Animal missing? Record its calving in Animal Event.</p>
         </section>
 
         <section className="bg-white border border-neutral-200 rounded-lg p-4">

@@ -50,7 +50,7 @@ export const accountingRules: Rule[] = [
           financeOnly: true,
           title: `${receipts.length} milk receipt${receipts.length === 1 ? "" : "s"} (${rs(total)}) not linked to a customer`,
           detail: `Since ${key(cutover)} these receipts are in the Cash Register but not tied to a customer, so that customer's balance still shows the bill as unpaid.`,
-          suggestion: "Cash Entry now asks which customer a milk receipt is from. For these older ones, the Admin can edit the entry or re-enter it with the customer.",
+          suggestion: "The Cash Book now asks which customer a milk receipt is from. For these older ones, the Admin can edit the entry or re-enter it with the customer.",
           metric: { count: receipts.length, amount: Math.round(total) },
         },
       ];

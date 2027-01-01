@@ -59,7 +59,7 @@ export default async function FeedOverviewPage({
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-semibold text-neutral-900">Feed &amp; Inventory</h1>
         <div className="flex items-center gap-2">
-          {canEdit && <Link href="/entry/feed" className="link-btn link-btn-primary">+ Feed entry →</Link>}
+          {canEdit && <Link href="/entry/daily" className="link-btn link-btn-primary">+ Day Sheet →</Link>}
           <Link href="/admin/feed/items" className="link-btn">Feed Master</Link>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { getActiveWithdrawals } from "@/lib/reports/withdrawal";
+import WithdrawalWarningBanner from "@/components/WithdrawalWarningBanner";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser, hasPermission } from "@/lib/access";
@@ -30,9 +32,10 @@ export default async function DailySheetPage({ searchParams }: { searchParams: P
   const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today && asked >= "2020-01-01" ? asked : today;
   const day = new Date(`${date}T00:00:00.000Z`);
 
+  const withdrawals = await getActiveWithdrawals();
   const [cows, milk, customers, sales, usage, items, stockRows, feedToday, note] = await Promise.all([
     prisma.cow.findMany({
-      where: { OR: [{ status: "MILKING" }, { milkingRecords: { some: { date: day } } }] },
+      where: { OR: [{ status: { in: ["MILKING", "DRY"] } }, { milkingRecords: { some: { date: day } } }] },
       select: { id: true, tag: true },
     }),
     prisma.milkingRecord.findMany({ where: { date: day }, select: { cowId: true, shift: true, litres: true } }),
@@ -117,6 +120,7 @@ export default async function DailySheetPage({ searchParams }: { searchParams: P
         One sheet for the whole day, like the paper milk record: milk by cow, milk sold, milk used, feed and a note. Saved figures are locked: you can
         fill in empty boxes, and to change what is already saved use its Edit button in the Milking, Milk Sale or Feed register. Showing <b>{date}</b>.
       </p>
+      <WithdrawalWarningBanner withdrawals={withdrawals} />
       <ShareDay date={date} cows={cowRows} customers={customerRows} usage={usageRows} feed={feedRows} note={note?.text ?? ""} groupTotal={groupTotal} />
       <DailySheetForm
         key={date}

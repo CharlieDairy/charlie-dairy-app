@@ -160,9 +160,6 @@ function reqIdValue(v: string): string {
   return v;
 }
 
-// A one-tap shortcut for the common case (someone didn't show up) so
-// marking it doesn't require opening the full team-wide daily form and
-// stepping through every other employee's dropdown just to flag one person.
 export async function markAbsence(_prev: FormState, formData: FormData): Promise<FormState> {
   return runAction(() => markAbsenceImpl(formData));
 }

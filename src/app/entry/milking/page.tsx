@@ -98,7 +98,7 @@ export default async function MilkingEntryPage({
       <div className="rounded-2xl bg-gradient-to-br from-green-900 to-green-700 px-6 py-6 flex flex-wrap items-center justify-between gap-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-green-200">Milk Production and Sale</p>
-          <h1 className="text-2xl font-bold text-white mt-1">Milking Entry</h1>
+          <h1 className="text-2xl font-bold text-white mt-1">Milking Register</h1>
         </div>
         {period === "day" && (
           <div className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5">
