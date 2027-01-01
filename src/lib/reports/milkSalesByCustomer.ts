@@ -149,6 +149,7 @@ export type CustomerWithSales = {
   name: string;
   phone: string | null;
   active: boolean;
+  agreedRate: number | null;
   totalLitres: number;
   totalSaleAmount: number;
   outstandingBalance: number;
@@ -183,6 +184,7 @@ export async function getCustomersWithSales(period: PeriodKey = "month", from?: 
       name: c.name,
       phone: c.phone,
       active: c.active,
+      agreedRate: c.agreedRate,
       totalLitres: s?.totalLitres ?? 0,
       totalSaleAmount: s?.totalSaleAmount ?? 0,
       outstandingBalance: s?.outstandingBalance ?? 0,

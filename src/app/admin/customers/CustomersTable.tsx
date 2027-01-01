@@ -46,7 +46,7 @@ export default function CustomersTable({
       header: "Customer",
       sortValue: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 md:justify-center">
           <span className={`flex h-7 w-7 items-center justify-center rounded-full text-white text-xs font-semibold ${avatarColor(r.name)}`}>
             {r.name.charAt(0).toUpperCase()}
           </span>
@@ -54,12 +54,17 @@ export default function CustomersTable({
         </div>
       ),
     },
-    { key: "litres", header: "Sales (L)", align: "right", sortValue: (r) => r.totalLitres, render: (r) => `${r.totalLitres.toLocaleString()} L` },
-    { key: "revenue", header: "Revenue", align: "right", sortValue: (r) => r.totalSaleAmount, render: (r) => formatRs(r.totalSaleAmount) },
+    {
+      key: "rate",
+      header: "Rate (Rs/L)",
+      sortValue: (r) => r.agreedRate ?? 0,
+      render: (r) => (r.agreedRate !== null ? `Rs ${r.agreedRate.toLocaleString()}` : "Not set"),
+    },
+    { key: "litres", header: "Sales (L)", sortValue: (r) => r.totalLitres, render: (r) => `${r.totalLitres.toLocaleString()} L` },
+    { key: "revenue", header: "Revenue", sortValue: (r) => r.totalSaleAmount, render: (r) => formatRs(r.totalSaleAmount) },
     {
       key: "balance",
       header: "Balance",
-      align: "right",
       sortValue: (r) => r.outstandingBalance,
       render: (r) => (
         <span className={r.outstandingBalance > 0 ? "text-danger font-medium" : "text-text-muted"}>{formatRs(r.outstandingBalance)}</span>
@@ -75,7 +80,7 @@ export default function CustomersTable({
       key: "actions",
       header: "Actions",
       render: (r) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 md:justify-center">
           <Link href={`/admin/reports/milk-sales?buyer=${encodeURIComponent(r.name)}`} title="View sales" className="p-1.5 rounded border border-neutral-200 text-neutral-500 hover:bg-neutral-100">
             {IconEye}
           </Link>
@@ -107,7 +112,7 @@ export default function CustomersTable({
   return (
     <DataTable
       data={rows}
-      columns={columns}
+      columns={columns.map((c) => ({ ...c, align: "center" as const }))}
       rowKey={(r) => r.id}
       searchPlaceholder="Search customers…"
       emptyMessage="No customers match this filter."

@@ -8,8 +8,10 @@ export type DataTableColumn<T> = {
   render: (row: T) => ReactNode;
   /** Value to sort/search by. Omit for columns that shouldn't be sortable. */
   sortValue?: (row: T) => string | number;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
 };
+
+const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
 export default function DataTable<T>({
   data,
@@ -166,7 +168,7 @@ export default function DataTable<T>({
               {columns.map((c) => (
                 <th
                   key={c.key}
-                  className={`px-3 py-2 font-medium text-text-muted ${c.align === "right" ? "text-right" : "text-left"} ${
+                  className={`px-3 py-2 font-medium text-text-muted ${ALIGN[c.align ?? "left"]} ${
                     c.sortValue ? "cursor-pointer select-none hover:text-text" : ""
                   }`}
                   onClick={() => c.sortValue && toggleSort(c.key)}
@@ -197,7 +199,7 @@ export default function DataTable<T>({
                     </td>
                   )}
                   {columns.map((c) => (
-                    <td key={c.key} className={`px-3 py-2 ${c.align === "right" ? "text-right" : "text-left"}`}>
+                    <td key={c.key} className={`px-3 py-2 ${ALIGN[c.align ?? "left"]}`}>
                       {c.render(row)}
                     </td>
                   ))}
