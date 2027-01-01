@@ -54,7 +54,7 @@ export default async function BalanceSheetPage() {
         <div className="bg-white border border-neutral-200 rounded-lg p-4">
           <h2 className="font-semibold text-neutral-900 mb-2">Equity</h2>
           <Line label="Capital Ledger — Dairy venture only" value={formatRs(bs.capitalLedger)} indent />
-          <Line label="Partner capital in the cash books, not yet in the Capital Ledger" value={formatRs(bs.partnerCapitalNotInLedger)} indent />
+          <Line label="Partner capital in the cash books before October 2026, not in the Capital Ledger" value={formatRs(bs.partnerCapitalNotInLedger)} indent />
           <Line label="Less: asset write-downs not yet charged to profit" value={formatRs(-bs.depreciationNotCharged)} indent />
           <Line label={`Profit since ${bs.explain.booksStart ?? "the books start"} (cash basis)`} value={formatRs(bs.retainedEarnings)} indent />
           <Line label="Total Equity" value={formatRs(bs.totalEquity)} bold />
@@ -86,7 +86,7 @@ export default async function BalanceSheetPage() {
           <Line label="Cash at the start of the books" value={formatRs(bs.explain.openingCash)} indent />
           <ul className="text-xs text-neutral-600 mt-3 list-disc list-inside flex flex-col gap-1.5">
             <li><b>Depreciation:</b> the Assets list has already written assets down. That amount is now deducted from equity above; it has not been charged month by month to the P&amp;L.</li>
-            <li><b>Partner money:</b> confirmed as capital, so what the Capital Ledger does not already hold is counted in equity above. You can also record it by partner in the Capital Ledger.</li>
+            <li><b>Partner money:</b> confirmed as capital, so what the Capital Ledger does not already hold is counted in equity above. From October 2026, partner money entered in the Cash Book appears in the Capital Ledger by itself.</li>
             <li><b>Before the books start:</b> a negative difference here means the farm has less than its capital and profit say. That is consistent with losses before {bs.explain.booksStart ?? "the first entry"} (including 2023) that are not loaded. The bank book goes back to January 2023. Treat the figure as an estimate until that history is loaded.</li>
           </ul>
         </div>

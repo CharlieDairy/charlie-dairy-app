@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { formatRs } from "@/lib/format";
 import StatCard from "@/components/StatCard";
-import AddCapitalForm from "./AddCapitalForm";
+import { getCapitalRows } from "@/lib/reports/partnerCapital";
 import CapitalLedgerTable from "./CapitalLedgerTable";
 
 export default async function CapitalAdminPage({
@@ -15,17 +14,10 @@ export default async function CapitalAdminPage({
   const session = await auth();
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
 
-  const [entries, ventureRows, partnerRows] = await Promise.all([
-    prisma.capitalEntry.findMany({
-      where: ventureFilter ? { venture: ventureFilter } : {},
-      orderBy: { date: "asc" },
-    }),
-    prisma.capitalEntry.findMany({ select: { venture: true }, distinct: ["venture"] }),
-    prisma.capitalEntry.findMany({ select: { partner: true }, distinct: ["partner"] }),
-  ]);
-
-  const ventures = ventureRows.map((v) => v.venture).filter((v): v is string => !!v).sort();
-  const partners = partnerRows.map((p) => p.partner).sort();
+  const all = await getCapitalRows();
+  const entries = ventureFilter ? all.filter((e) => e.venture === ventureFilter) : all;
+  const ventures = [...new Set(all.map((e) => e.venture).filter((v): v is string => !!v))].sort();
+  const partners = [...new Set(all.map((e) => e.partner))].sort();
 
   const totalCredit = entries.reduce((n, e) => n + e.credit, 0);
   const totalDebit = entries.reduce((n, e) => n + e.debit, 0);
@@ -61,7 +53,18 @@ export default async function CapitalAdminPage({
         <StatCard label={`Capital Ledger Total${ventureFilter ? ` — ${ventureFilter}` : ""}`} value={formatRs(totalCredit - totalDebit)} />
       </div>
 
-      <AddCapitalForm partners={partners} ventures={ventures} />
+      <div className="bg-white border border-neutral-200 rounded-lg p-4 flex flex-col gap-3">
+        <p className="text-sm text-neutral-700">
+          Partner money is entered in the Cash Book and appears here by itself. Entries up to 30 September 2026 are the
+          earlier ledger.
+        </p>
+        {isAdmin && (
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/reports/cash-register?add=in&for=partnerIn" className="link-btn">+ Money from a partner</Link>
+            <Link href="/admin/reports/cash-register?add=out&for=partnerOut" className="link-btn">+ Money to a partner</Link>
+          </div>
+        )}
+      </div>
 
       <div className="grid sm:grid-cols-3 md:grid-cols-4 gap-3">
         {Array.from(byPartner.entries()).map(([partner, balance]) => (
@@ -81,6 +84,7 @@ export default async function CapitalAdminPage({
           venture: e.venture,
           credit: e.credit,
           debit: e.debit,
+          cashEntryNo: e.cashEntryNo,
         }))}
         partners={partners}
         ventures={ventures}

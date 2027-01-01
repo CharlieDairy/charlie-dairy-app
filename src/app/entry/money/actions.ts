@@ -251,6 +251,9 @@ async function payVet(user: LiveUser, formData: FormData, date: Date, amount: nu
   // Optionally the medicine bought also goes into medicine stock.
   const medicineDefId = kind === "medicine" || kind === "vaccine" ? optId(formData, "medicineDefId", "Medicine") : null;
   let stock: { medicineDefId: string; quantity: number } | null = null;
+  if (!medicineDefId && optText(formData, "medicineQty", "Medicine quantity", { max: 20 })) {
+    throw new ValidationError('Choose the medicine under "Add to medicine stock", or clear the quantity.');
+  }
   if (medicineDefId) {
     await requirePermission("health", "CREATE");
     const quantity = reqNum(formData, "medicineQty", "Medicine quantity", { positive: true, max: 1_000_000 });

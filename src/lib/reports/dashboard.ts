@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getMonthlyPnl } from "./pnl";
+import { capitalNet, getCapitalRows } from "./partnerCapital";
 
 const BACKFILL_MARKER = "Backfill (cash ledger)";
 
@@ -20,10 +21,10 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const totalExpense = monthly.reduce((s, m) => s + m.expense, 0);
   const netIncome = totalRevenue - totalExpense;
 
-  const [activeHerdSize, milkAgg, capitalAgg, cashAgg] = await Promise.all([
+  const [activeHerdSize, milkAgg, capitalRows, cashAgg] = await Promise.all([
     prisma.cow.count({ where: { status: { in: ["MILKING", "DRY", "HEIFER", "CALF"] } } }),
     prisma.milkingRecord.aggregate({ _sum: { litres: true } }),
-    prisma.capitalEntry.aggregate({ _sum: { credit: true, debit: true } }),
+    getCapitalRows(),
     prisma.cashTransaction.aggregate({ _sum: { amountIn: true, amountOut: true } }),
   ]);
   const cashPosition = (cashAgg._sum.amountIn ?? 0) - (cashAgg._sum.amountOut ?? 0);
@@ -36,7 +37,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     closingCash: cashPosition,
     activeHerdSize,
     totalMilkLitres: milkAgg._sum.litres ?? 0,
-    capitalRaised: (capitalAgg._sum.credit ?? 0) - (capitalAgg._sum.debit ?? 0),
+    capitalRaised: capitalNet(capitalRows),
   };
 }
 

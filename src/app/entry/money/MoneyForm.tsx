@@ -31,7 +31,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-export default function MoneyForm({ customers, employees, feeds, bills, deliveries, medicines, suppliers, tags, categories, partners, direction, defaultMode = "CASH", start }: Props) {
+export default function MoneyForm({ customers, employees, feeds, bills, deliveries, medicines, suppliers, tags, categories, partners, partnerNames, direction, defaultMode = "CASH", start }: Props) {
   const startBill = bills.find((b) => b.id === start?.billId);
   const startSalary = employees.find((e) => e.id === start?.employeeId)?.monthlySalary;
   const [purpose, setPurpose] = useState<MoneyPurpose | null>(startBill ? "bill" : (start?.purpose ?? null));
@@ -105,7 +105,12 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
             )}
 
             {(purpose === "partnerIn" || purpose === "partnerOut") && (
-              <Field id="party" label="Partner"><input id="party" name="party" required className={BOX} /></Field>
+              <Field id="party" label="Partner">
+                <input id="party" name="party" list="partner-options" required className={BOX} />
+                <datalist id="partner-options">
+                  {partnerNames.map((n) => <option key={n} value={n} />)}
+                </datalist>
+              </Field>
             )}
 
             {purpose === "otherIn" && <Field id="party" label="From (optional)"><input id="party" name="party" className={BOX} /></Field>}

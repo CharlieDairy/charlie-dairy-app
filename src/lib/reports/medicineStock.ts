@@ -21,7 +21,7 @@ export type MedicineStockOverview = {
 // balance per medicine from MedicineStockTransaction, keyed by the real
 // medicineDefId FK (medicine already has one, unlike Feed's free-text
 // match). OUT rows come from recordTreatment's quantityUsed; IN rows from
-// the Restock Medicine form.
+// Cash Out, when medicine is paid for.
 export async function getMedicineStockOverview(referenceDate = new Date()): Promise<MedicineStockOverview> {
   const trailing30Start = new Date(referenceDate.getTime() - 30 * 86_400_000);
 

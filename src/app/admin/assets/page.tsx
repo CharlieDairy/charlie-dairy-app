@@ -6,6 +6,7 @@ import { formatRs } from "@/lib/format";
 import StatCard from "@/components/StatCard";
 import AddAssetForm from "./AddAssetForm";
 import AssetsTable from "./AssetsTable";
+import { capitalNet, getCapitalRows } from "@/lib/reports/partnerCapital";
 import BulkTypeSection from "@/app/admin/bulk/BulkTypeSection";
 import { getBulkTypeMeta } from "@/lib/bulk/registry";
 
@@ -14,16 +15,16 @@ export default async function AssetsAdminPage() {
   const role = (session?.user as { role?: string } | undefined)?.role;
   const isAdmin = role === "ADMIN";
   const partners = seesPartners(role);
-  const [assets, dairyCapital] = await Promise.all([
+  const [assets, capitalRows] = await Promise.all([
     prisma.asset.findMany({ orderBy: [{ assetClass: "asc" }, { details: "asc" }] }),
     // Same scope the Balance Sheet uses for equity (venture "Dairy" only).
-    partners ? prisma.capitalEntry.aggregate({ where: { venture: "Dairy" }, _sum: { credit: true, debit: true } }) : null,
+    partners ? getCapitalRows() : [],
   ]);
   const bulkMeta = getBulkTypeMeta("assets")!;
 
   const totalCost = assets.reduce((n, a) => n + a.value, 0);
   const totalCurrent = assets.reduce((n, a) => n + a.currentValue, 0);
-  const capitalNet = (dairyCapital?._sum.credit ?? 0) - (dairyCapital?._sum.debit ?? 0);
+  const dairyCapital = capitalNet(capitalRows, "Dairy");
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,7 +34,7 @@ export default async function AssetsAdminPage() {
         <StatCard label="Asset Lines" value={assets.length.toLocaleString()} />
         <StatCard label="Total Cost Value" value={formatRs(totalCost)} />
         <StatCard label="Total Current Value" value={formatRs(totalCurrent)} />
-        {partners && <StatCard label="Capital Ledger (Dairy, net)" value={formatRs(capitalNet)} />}
+        {partners && <StatCard label="Capital Ledger (Dairy, net)" value={formatRs(dairyCapital)} />}
       </div>
       {partners && (
         <div className="-mt-3">

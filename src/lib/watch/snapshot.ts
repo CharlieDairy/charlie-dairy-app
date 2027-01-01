@@ -1,3 +1,4 @@
+import { getCapitalRows } from "@/lib/reports/partnerCapital";
 import { prisma } from "@/lib/prisma";
 import { NAV_SECTIONS } from "@/lib/nav";
 import { makeContext, key } from "./types";
@@ -19,7 +20,8 @@ export async function buildCoverage() {
     prisma.milkUsageRecord.aggregate({ _count: { _all: true }, _min: { date: true }, _max: { date: true } }),
     prisma.cashTransaction.aggregate({ _count: { _all: true }, _min: { date: true }, _max: { date: true } }),
     prisma.feedTransaction.aggregate({ _count: { _all: true }, _min: { date: true }, _max: { date: true } }),
-    prisma.capitalEntry.aggregate({ _count: { _all: true }, _min: { date: true }, _max: { date: true } }),
+    // the ledger is the loaded history plus partner money in the cash books; rows come oldest first
+    getCapitalRows().then((r) => ({ _count: { _all: r.length }, _min: { date: r[0]?.date ?? null }, _max: { date: r[r.length - 1]?.date ?? null } })),
     prisma.asset.aggregate({ _count: { _all: true }, _sum: { currentValue: true } }),
   ]);
 

@@ -48,8 +48,9 @@ export const BULK_TYPES: BulkTypeMeta[] = [
     key: "capital",
     label: "Capital Entries",
     hasDateFilter: true,
-    importable: true,
+    importable: false,
     headers: ["date", "partner", "description", "debit", "credit", "bankAccount", "type", "venture"],
+    note: "Partner money is entered in the Cash Book. This download is the earlier ledger only.",
   },
   {
     key: "assets",

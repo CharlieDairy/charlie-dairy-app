@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { getMedicineStockOverview } from "@/lib/reports/medicineStock";
 import StatCard from "@/components/StatCard";
 import Badge from "@/components/Badge";
-import RestockForm from "./RestockForm";
 import RecordActions from "@/components/RecordActions";
 import { getLiveUser, hasPermission } from "@/lib/access";
 import { deleteConfirm } from "@/lib/deleteConfirm";
@@ -21,16 +20,14 @@ export default async function MedicineStockPage() {
   const live = await getLiveUser();
   const canEdit = !!live && hasPermission(live, "health", "EDIT");
   const canDelete = !!live && hasPermission(live, "health", "DELETE");
+  const canPay = !!live && hasPermission(live, "financial", "CREATE");
   const restocks = await prisma.medicineStockTransaction.findMany({
     where: { direction: "IN" },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     take: 30,
     include: { medicineDef: { select: { name: true, unit: true } } },
   });
-  const [overview, medicines] = await Promise.all([
-    getMedicineStockOverview(),
-    prisma.medicineDef.findMany({ where: { active: true }, select: { id: true, name: true, unit: true }, orderBy: { name: "asc" } }),
-  ]);
+  const overview = await getMedicineStockOverview();
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,9 +36,8 @@ export default async function MedicineStockPage() {
         <Link href="/admin/health/medicines" className="link-btn">Manage Medicines →</Link>
       </div>
       <p className="text-base font-semibold text-neutral-600">
-        Stock on hand per medicine (running total of restocks in, treatments out), how fast it&apos;s being used, and
-        a projection of days remaining. OUT entries come automatically from Treatment Entry when a quantity is
-        recorded — this page is only for restocking.
+        Stock on hand per medicine (bought less used), how fast it&apos;s being used, and a projection of days remaining.
+        Stock comes in when you pay for it in the Cash Book, and goes out when a treatment is recorded with a quantity.
       </p>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -49,7 +45,15 @@ export default async function MedicineStockPage() {
         <StatCard label="Low Stock" value={overview.lowStockCount.toString()} tone={overview.lowStockCount > 0 ? "negative" : "positive"} />
       </div>
 
-      <RestockForm medicines={medicines} />
+      {canPay && (
+        <div className="bg-white border border-neutral-200 rounded-lg p-4 flex flex-col gap-2 items-start">
+          <p className="text-sm text-neutral-700">
+            Bought medicine or vaccine? In the Cash Book choose Medicine or Vaccine, then pick it under &quot;Add to
+            medicine stock&quot;.
+          </p>
+          <Link href="/admin/reports/cash-register?add=out&for=vet" className="link-btn">+ Buy medicine (Cash Out)</Link>
+        </div>
+      )}
 
       <div className="overflow-x-auto bg-white border border-neutral-200 rounded-lg">
         <table className="min-w-full text-sm">
@@ -93,16 +97,16 @@ export default async function MedicineStockPage() {
 
       {overview.balances.some((b) => b.balance < 0) && (
         <p className="text-xs text-danger">
-          A negative balance means more medicine was logged used (via Treatment Entry) than was ever restocked —
-          check for a missing restock entry or a data-entry mistake.
+          A negative balance means more medicine was logged used (via Treatment Entry) than was ever bought —
+          check for a purchase that was not added to stock, or a data-entry mistake.
         </p>
       )}
 
       <div className="bg-white border border-neutral-200 rounded-lg p-4">
-        <h2 className="font-semibold text-neutral-900 mb-1">Recent restocks</h2>
+        <h2 className="font-semibold text-neutral-900 mb-1">Recent purchases</h2>
         <p className="text-xs text-neutral-500 mb-2">Stock used by treatments is changed by editing the treatment on the animal&apos;s profile.</p>
         {restocks.length === 0 ? (
-          <p className="text-sm text-neutral-400">No restocks recorded yet.</p>
+          <p className="text-sm text-neutral-400">No purchases recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

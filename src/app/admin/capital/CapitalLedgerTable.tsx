@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, type ReactNode } from "react";
 import { useActionState } from "react";
 import { formatRs } from "@/lib/format";
@@ -15,6 +16,8 @@ export type LedgerEntry = {
   venture: string | null;
   credit: number;
   debit: number;
+  /** A Cash Book entry is changed in the Cash Book, not here. */
+  cashEntryNo: number | null;
 };
 
 function Ic({ children }: { children: ReactNode }) {
@@ -109,7 +112,8 @@ export default function CapitalLedgerTable({
     });
   };
 
-  const allSelected = entries.length > 0 && entries.every((e) => selected.has(e.id));
+  const own = entries.filter((e) => e.cashEntryNo === null);
+  const allSelected = own.length > 0 && own.every((e) => selected.has(e.id));
   const colSpan = isAdmin ? 8 : 7;
 
   return (
@@ -132,14 +136,14 @@ export default function CapitalLedgerTable({
               onChange={() => {
                 setSelected((prev) => {
                   const next = new Set(prev);
-                  for (const e of entries) {
+                  for (const e of own) {
                     if (allSelected) next.delete(e.id); else next.add(e.id);
                   }
                   return next;
                 });
               }}
             />
-            Select All ({entries.length})
+            Select All ({own.length})
           </label>
           <button
             type="submit"
@@ -180,7 +184,9 @@ export default function CapitalLedgerTable({
                 <tr key={e.id} className="border-t border-neutral-100">
                   {isAdmin && (
                     <td className="px-3 py-2">
-                      <input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleSelect(e.id)} aria-label={`Select entry for ${e.partner}`} />
+                      {e.cashEntryNo === null && (
+                        <input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleSelect(e.id)} aria-label={`Select entry for ${e.partner}`} />
+                      )}
                     </td>
                   )}
                   <td className="px-3 py-2">{e.date}</td>
@@ -190,6 +196,11 @@ export default function CapitalLedgerTable({
                   <td className="px-3 py-2 text-right">{e.credit ? formatRs(e.credit) : "—"}</td>
                   <td className="px-3 py-2 text-right">{e.debit ? formatRs(e.debit) : "—"}</td>
                   <td className="px-3 py-2">
+                    {e.cashEntryNo !== null ? (
+                      <Link href="/admin/reports/cash-register?mode=ALL" className="text-green-700 underline whitespace-nowrap">
+                        Cash Book #{e.cashEntryNo}
+                      </Link>
+                    ) : (
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -208,6 +219,7 @@ export default function CapitalLedgerTable({
                         />
                       )}
                     </div>
+                    )}
                   </td>
                 </tr>
               )

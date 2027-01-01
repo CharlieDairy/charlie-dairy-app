@@ -270,7 +270,7 @@ enum MedicineStockDirection {
 // (MedicineDef already has one, unlike Feed's free-text match) since every
 // treatment is already linked to a catalog medicine. OUT rows are created
 // automatically by recordTreatment when a quantityUsed is entered; IN rows
-// come from the Restock Medicine form.
+// come from Cash Out, when medicine is paid for.
 model MedicineStockTransaction {
   id            String                 @id @default(cuid())
   medicineDefId String

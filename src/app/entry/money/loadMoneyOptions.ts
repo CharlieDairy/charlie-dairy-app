@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { billRemaining } from "@/lib/money";
 import { seesPartners } from "@/lib/modules";
+import { getPartnerNames } from "@/lib/reports/partnerCapital";
 
 const DAY_MS = 86_400_000;
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
@@ -40,6 +41,7 @@ export async function loadMoneyOptions(role: string) {
     tags: cows.map((c) => c.tag).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
     categories: categoryRows.map((r) => r.category),
     partners: seesPartners(role),
+    partnerNames: seesPartners(role) ? await getPartnerNames() : [],
   };
 }
 

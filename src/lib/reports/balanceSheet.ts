@@ -3,6 +3,7 @@ import { getMonthlyPnl } from "./pnl";
 import { getCustomerSalesSummary } from "./milkSalesByCustomer";
 import { classifyCash } from "@/lib/accounting/cashClass";
 import { billRemaining } from "@/lib/money";
+import { getCapitalRows } from "./partnerCapital";
 
 export type BalanceSheet = {
   asOf: Date;
@@ -15,7 +16,7 @@ export type BalanceSheet = {
   totalAssets: number;
   totalLiabilities: number;
   capitalLedger: number;
-  /** Partner money in the cash books that is not yet in the Capital Ledger. The owner has confirmed it is capital (not a loan), so it is counted as equity. */
+  /** Partner money in the cash books from before the ledger was filled from them, and not in it. The owner has confirmed it is capital (not a loan), so it is counted as equity. */
   partnerCapitalNotInLedger: number;
   /** Asset write-downs in the Assets list that were never charged to profit (deducted from equity). */
   depreciationNotCharged: number;
@@ -55,7 +56,7 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
     prisma.asset.aggregate({ _sum: { currentValue: true, value: true } }),
     // Capital Ledger spans multiple ventures on this farm (Dairy, Fattening, loans, construction phases) in one
     // shared ledger -- scoped to venture "Dairy", matching the Capital Ledger page's own filter.
-    prisma.capitalEntry.findMany({ where: { venture: "Dairy" }, select: { date: true, credit: true, debit: true } }),
+    getCapitalRows().then((rows) => rows.filter((r) => r.venture === "Dairy")),
     getCustomerSalesSummary("month"),
     getMonthlyPnl({ cashOnly: true }), // the balance sheet is built from the cash book, so its profit line must be too
     prisma.pendingBill.findMany({ select: { amount: true, payments: { select: { amountOut: true } } } }),

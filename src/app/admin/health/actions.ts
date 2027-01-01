@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
-import { reqDate, reqId, reqNum, reqText, optDate, optNum, optText } from "@/lib/validate";
+import { reqDate, reqId, reqText, optDate, optNum, optText } from "@/lib/validate";
 
 export type FormState = { success: boolean; message: string } | undefined;
 
@@ -233,31 +233,7 @@ async function recordTreatmentImpl(formData: FormData): Promise<FormState> {
     : unmatchedWarning;
   const stockWarning =
     stockAfter !== null && stockAfter < 0
-      ? ` Warning: recorded stock of ${medicineName} is now ${stockAfter.toFixed(1)} — a restock entry may be missing.`
+      ? ` Warning: recorded stock of ${medicineName} is now ${stockAfter.toFixed(1)} — a purchase may not have been added to stock.`
       : "";
   return { success: true, message: `Treatment recorded.${withdrawalNote}${stockWarning}` };
-}
-
-export async function restockMedicine(_prev: FormState, formData: FormData): Promise<FormState> {
-  return runAction(() => restockMedicineImpl(formData));
-}
-
-async function restockMedicineImpl(formData: FormData): Promise<FormState> {
-  const user = await requirePermission("health", "CREATE");
-  const medicineDefId = reqId(formData, "medicineDefId", "Medicine");
-  const date = reqDate(formData, "date", "Date");
-  assertNotBackdated(date, user, "Date");
-  const quantity = reqNum(formData, "quantity", "Quantity", { positive: true, max: 1_000_000 });
-  const cost = optNum(formData, "cost", "Cost", { max: 10_000_000 });
-  const notes = optText(formData, "notes", "Notes", { max: 500 });
-
-  const medicine = await prisma.medicineDef.findUnique({ where: { id: medicineDefId }, select: { id: true, name: true } });
-  if (!medicine) throw new ValidationError("Medicine not found.");
-
-  await prisma.medicineStockTransaction.create({
-    data: { medicineDefId, date, direction: "IN", quantity, cost, notes, enteredBy: user.name },
-  });
-
-  revalidatePath("/admin/health/medicines/stock");
-  return { success: true, message: `Restocked ${quantity} of ${medicine.name}.` };
 }

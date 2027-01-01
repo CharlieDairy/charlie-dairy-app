@@ -86,7 +86,7 @@ const FAIL = (message: string, errors: string[] = []): ImportResult => ({ succes
 export async function importCsv(key: BulkTypeKey, csvText: string, enteredBy: string | null): Promise<ImportResult> {
   const meta = getBulkTypeMeta(key);
   if (!meta) return FAIL("Unknown data type.");
-  if (!meta.importable) return FAIL(`${meta.label} can be exported but not bulk-uploaded — it's derived from multi-step breeding logic. Use the dedicated entry forms instead.`);
+  if (!meta.importable) return FAIL(`${meta.label} can be downloaded but not bulk-uploaded. Use the entry screens instead.`);
 
   const rows = parseCsv(csvText);
   if (rows.length === 0) return FAIL("File is empty.");
@@ -397,28 +397,6 @@ export async function importCsv(key: BulkTypeKey, csvText: string, enteredBy: st
       }
       const result = await prisma.cashTransaction.createMany({ data: parsed });
       return { success: true, message: `Imported ${result.count} cash transactions.`, errors: [], insertedCount: result.count };
-    }
-
-    case "capital": {
-      const parsed: Prisma.CapitalEntryCreateManyInput[] = [];
-      dataRows.forEach((cells, i) => {
-        const rowNum = i + 2;
-        const date = parseDate(cells, 0, "date", rowNum, errors, true);
-        const partner = req(cells, 1, "partner", rowNum, errors);
-        const description = req(cells, 2, "description", rowNum, errors);
-        const debit = parseNum(cells, 3, "debit", rowNum, errors, false, 0);
-        const credit = parseNum(cells, 4, "credit", rowNum, errors, false, 0);
-        range(errors, rowNum, "debit", debit, 0, 10_000_000_000);
-        range(errors, rowNum, "credit", credit, 0, 10_000_000_000);
-        if (debit === 0 && credit === 0) errors.push(`Row ${rowNum}: debit and credit are both empty or zero.`);
-        const bankAccount = cell(cells, 5) || null;
-        const type = parseEnum(cells, 6, "type", rowNum, errors, ["CONTRIBUTION", "WITHDRAWAL", "LOAN", "REPAYMENT", "OTHER"] as const, "OTHER", false);
-        const venture = cell(cells, 7) || null;
-        if (date && partner && description) parsed.push({ date, partner, description, debit, credit, bankAccount, type, venture });
-      });
-      if (errors.length > 0) return FAIL("Fix the errors below and re-upload. Nothing was imported.", errors);
-      const result = await prisma.capitalEntry.createMany({ data: parsed });
-      return { success: true, message: `Imported ${result.count} capital entries.`, errors: [], insertedCount: result.count };
     }
 
     case "assets": {
