@@ -94,7 +94,7 @@ const SOURCES: Source[] = [
     detail: async (w) => rs((await prisma.customerPayment.aggregate({ where: w, _sum: { amount: true } }))._sum.amount),
   },
   {
-    key: "cash", label: "Cash Register entries (salary and customer payments also appear here)", href: "/admin/reports/cash-register",
+    key: "cash", label: "Cash Register entries (salary and customer payments also appear here)", href: "/admin/reports/cash-register?mode=ALL",
     stamps: async (w) => s(await prisma.cashTransaction.findMany({ where: w, select: sel })),
     detail: async (w) => {
       const a = await prisma.cashTransaction.aggregate({ where: w, _sum: { amountIn: true, amountOut: true } });

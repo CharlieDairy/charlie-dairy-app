@@ -48,25 +48,62 @@ function SummaryBoxes({ opening, totalIn, totalOut }: { opening: number; totalIn
   );
 }
 
-/** The cash books that are not part of the accounts, each with its balance. Admin only. */
-async function otherBooks() {
-  const books = await prisma.cashBook.findMany({ where: { name: { notIn: IN_THE_CASH_REGISTER } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
-  const sums = await prisma.cashBookEntry.groupBy({ by: ["bookId"], _sum: { amountIn: true, amountOut: true } });
-  const balance = new Map(sums.map((s) => [s.bookId, (s._sum.amountIn ?? 0) - (s._sum.amountOut ?? 0)]));
-  return books.map((b) => ({ id: b.id, name: b.name, balance: Math.round(balance.get(b.id) ?? 0) }));
+type BookLine = { key: string; name: string; href: string; entries: number; cashIn: number; cashOut: number; last: Date | null };
+
+const line = (key: string, name: string, href: string, s?: { _count: number; _sum: { amountIn: number | null; amountOut: number | null }; _max: { date: Date | null } }): BookLine =>
+  ({ key, name, href, entries: s?._count ?? 0, cashIn: s?._sum.amountIn ?? 0, cashOut: s?._sum.amountOut ?? 0, last: s?._max.date ?? null });
+
+/** The cash books that are not part of the accounts. Admin only. */
+async function otherBooks(): Promise<BookLine[]> {
+  const [books, sums] = await Promise.all([
+    prisma.cashBook.findMany({ where: { name: { notIn: IN_THE_CASH_REGISTER } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
+    prisma.cashBookEntry.groupBy({ by: ["bookId"], _sum: { amountIn: true, amountOut: true }, _count: true, _max: { date: true } }),
+  ]);
+  return books.map((b) => line(b.id, b.name, `?book=${b.id}`, sums.find((s) => s.bookId === b.id)));
 }
 
-function OtherBooks({ books, current, query }: { books: Awaited<ReturnType<typeof otherBooks>>; current?: string; query: Record<string, string> }) {
-  if (books.length === 0) return null;
+/** Petty cash and the bank account, which make up the accounts. */
+async function accountBooks() {
+  const sums = await prisma.cashTransaction.groupBy({ by: ["mode"], _sum: { amountIn: true, amountOut: true }, _count: true, _max: { date: true } });
+  const books = [line("CASH", "Petty cash", "?mode=CASH", sums.find((s) => s.mode === "CASH")), line("BANK", "Bank", "?mode=BANK", sums.find((s) => s.mode === "BANK"))];
+  const add = (pick: (b: BookLine) => number) => books.reduce((n, b) => n + pick(b), 0);
+  const both: BookLine = { key: "ALL", name: "Petty cash + Bank", href: "?mode=ALL", entries: add((b) => b.entries), cashIn: add((b) => b.cashIn), cashOut: add((b) => b.cashOut), last: books.map((b) => b.last).sort((a, b) => (b?.getTime() ?? 0) - (a?.getTime() ?? 0))[0] };
+  return { books, both };
+}
+
+function BookTable({ title, note, rows, total }: { title: string; note: string; rows: BookLine[]; total?: BookLine }) {
   return (
-    <nav aria-label="Other cash books" className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3">
-      <span className="text-xs font-semibold text-neutral-500">OTHER BOOKS</span>
-      {books.map((b) => (
-        <Link key={b.id} href={`?${new URLSearchParams({ ...query, book: b.id })}`} className={`rounded-full border px-3 py-2 text-xs ${current === b.id ? "border-green-700 bg-green-700 text-white" : "border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}>
-          {b.name} · {formatRs(b.balance)}
-        </Link>
-      ))}
-    </nav>
+    <section className="flex flex-col gap-2">
+      <div>
+        <h2 className="text-lg font-semibold text-neutral-900">{title}</h2>
+        <p className="text-sm text-neutral-500">{note}</p>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+        <table className="min-w-full text-center text-sm">
+          <thead className="bg-[#eef1fb] text-xs font-semibold uppercase tracking-wide text-neutral-600">
+            <tr>
+              {["Cash book", "Entries", "Cash In", "Cash Out", "Balance", "Last entry", ""].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {[...rows, ...(total ? [total] : [])].map((b) => {
+              const balance = Math.round((b.cashIn - b.cashOut) * 100) / 100;
+              return (
+                <tr key={b.key} className={`border-t border-neutral-100 hover:bg-neutral-50 ${total && b.key === total.key ? "bg-neutral-50 font-semibold" : ""}`}>
+                  <td className="px-3 py-3"><Link href={b.href} className="font-semibold text-primary underline">{b.name}</Link></td>
+                  <td className="px-3 py-3">{b.entries.toLocaleString()}</td>
+                  <td className="px-3 py-3 text-green-700">{formatRs(b.cashIn)}</td>
+                  <td className="px-3 py-3 text-red-600">{formatRs(b.cashOut)}</td>
+                  <td className={`px-3 py-3 font-semibold ${balance < 0 ? "text-red-600" : "text-neutral-900"}`}>{formatRs(balance)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-neutral-500">{b.last?.toISOString().slice(0, 10) ?? "—"}</td>
+                  <td className="px-3 py-3"><Link href={b.href} className="link-btn whitespace-nowrap">Open →</Link></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -86,23 +123,28 @@ export default async function CashRegisterPage({
   const mode: ModeFilter = !partners ? "CASH" : params.mode === "CASH" || params.mode === "BANK" ? params.mode : "ALL";
   const modeWhere = mode === "ALL" ? {} : { mode };
 
-  const periodQuery: Record<string, string> = { period, ...(period === "custom" && from ? { from } : {}), ...(period === "custom" && to ? { to } : {}) };
   const books = isAdmin ? await otherBooks() : [];
-  const modeHref = (m: ModeFilter) => `?${new URLSearchParams({ ...periodQuery, ...(m === "ALL" ? {} : { mode: m }) })}`;
-  const tabs = (current: ModeFilter | null) => partners && (
-    <div className="flex rounded-lg border border-neutral-200 bg-white overflow-hidden text-xs font-medium">
-      {([["ALL", "Petty cash + Bank"], ["CASH", "Petty cash"], ["BANK", "Bank"]] as const).map(([m, label]) => (
-        <Link key={m} href={modeHref(m)} className={`px-3.5 py-2 ${current === m ? "bg-green-700 text-white" : "text-neutral-600 hover:bg-neutral-50"}`}>
-          {label}
-        </Link>
-      ))}
-    </div>
-  );
+  const back = <Link href="/admin/reports/cash-register" className="link-btn">← All cash books</Link>;
+
+  // Opening the Cash Book shows every book first. Someone with only the petty cash book goes straight into it.
+  if (partners && !params.book && !params.mode) {
+    const accounts = await accountBooks();
+    return (
+      <div className="flex flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-semibold text-neutral-900">Cash Book</h1>
+          <p className="text-sm text-neutral-500">Choose a book to open.</p>
+        </div>
+        <BookTable title="In the accounts" note="These feed Profit and Loss and the Balance Sheet." rows={accounts.books} total={accounts.both} />
+        {books.length > 0 && <BookTable title="Other books" note="Kept on their own, not counted in the accounts. Only the Admin sees them." rows={books} />}
+      </div>
+    );
+  }
 
   if (params.book) {
-    const book = books.find((b) => b.id === params.book); // empty for anyone but the Admin
+    const book = books.find((b) => b.key === params.book); // empty for anyone but the Admin
     if (!book) notFound();
-    const all = withBalances(await prisma.cashBookEntry.findMany({ where: { bookId: book.id } }));
+    const all = withBalances(await prisma.cashBookEntry.findMany({ where: { bookId: book.key } }));
     const earlier = all.filter((e) => e.date < range.start);
     const inPeriod = all.filter((e) => e.date >= range.start && e.date < range.end);
     const distinct = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))].sort();
@@ -134,13 +176,12 @@ export default async function CashRegisterPage({
             <h1 className="text-2xl font-semibold text-neutral-900">Cash Book: {book.name}</h1>
             <p className="text-sm text-neutral-500">Kept on its own: not counted in Profit and Loss or the Balance Sheet.</p>
           </div>
-          {tabs(null)}
+          {back}
         </div>
-        <OtherBooks books={books} current={book.id} query={periodQuery} />
-        <PeriodBar period={period} from={from} to={to} extraParams={{ book: book.id }} />
+        <PeriodBar period={period} from={from} to={to} extraParams={{ book: book.key }} />
         <CashRegisterTable
-          key={book.id}
-          book={{ id: book.id, today: new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10), projects: distinct(all.map((e) => e.project)) }}
+          key={book.key}
+          book={{ id: book.key, today: new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10), projects: distinct(all.map((e) => e.project)) }}
           entries={entries}
           categories={distinct(all.map((e) => e.category))}
           vendorNames={distinct(all.map((e) => e.party))}
@@ -217,7 +258,7 @@ export default async function CashRegisterPage({
     {partners && mode === "ALL" && (
       <p className="text-xs text-neutral-500">
         This adds the petty cash book and the Meezan bank account: opening {formatRs(openingOf("CASH"))} petty cash + {formatRs(openingOf("BANK"))} bank.
-        Choose <b>Petty cash</b> above to compare with the CashBook petty cash book.
+        Open <b>Petty cash</b> on its own to compare with the CashBook petty cash book.
       </p>
     )}
     </div>
@@ -227,13 +268,12 @@ export default async function CashRegisterPage({
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Cash Book</h1>
+          <h1 className="text-2xl font-semibold text-neutral-900">Cash Book{partners ? `: ${mode === "CASH" ? "Petty cash" : mode === "BANK" ? "Bank" : "Petty cash + Bank"}` : ""}</h1>
           <p className="text-sm text-neutral-500">{partners ? "Every cash and bank transaction, who recorded it and when." : "Every petty cash transaction, who recorded it and when."}</p>
         </div>
-        {tabs(mode)}
+        {partners && back}
       </div>
-      <OtherBooks books={books} query={periodQuery} />
-      <PeriodBar period={period} from={from} to={to} extraParams={mode === "ALL" ? undefined : { mode }} />
+      <PeriodBar period={period} from={from} to={to} extraParams={{ mode }} />
 
       <CashRegisterTable
         key={mode}

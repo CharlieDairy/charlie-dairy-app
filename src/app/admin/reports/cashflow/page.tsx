@@ -69,7 +69,7 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
   const haveData = new Set(monthly.map((m) => m.month));
 
   const periodLabel = selectionLabel(sel, today);
-  const registerHref = detail.from && detail.to ? `/admin/reports/cash-register?period=custom&from=${detail.from}&to=${detail.to}` : "/admin/reports/cash-register";
+  const registerHref = detail.from && detail.to ? `/admin/reports/cash-register?mode=ALL&period=custom&from=${detail.from}&to=${detail.to}` : "/admin/reports/cash-register?mode=ALL";
 
   return (
     <div className="flex flex-col gap-6">
