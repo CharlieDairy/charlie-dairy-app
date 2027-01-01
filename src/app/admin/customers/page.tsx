@@ -33,7 +33,9 @@ export default async function CustomersPage({
 
   const totalLitres = rows.reduce((n, r) => n + r.totalLitres, 0);
   const totalRevenue = rows.reduce((n, r) => n + r.totalSaleAmount, 0);
-  const totalOutstanding = rows.reduce((n, r) => n + r.outstandingBalance, 0);
+  // kept apart: one customer's advance must not hide what another owes
+  const totalOwed = rows.reduce((n, r) => n + Math.max(0, r.outstandingBalance), 0);
+  const paidAhead = rows.reduce((n, r) => n + Math.max(0, -r.outstandingBalance), 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,11 +68,12 @@ export default async function CustomersPage({
       </div>
       <PeriodBar period={period} from={from} to={to} extraParams={{ status }} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard label="Customers" value={rows.length.toString()} />
         <StatCard label="Total Sales (Litres)" value={`${totalLitres.toLocaleString()} L`} />
         <StatCard label="Total Sales (Rs)" value={formatRs(totalRevenue)} />
-        <StatCard label="Outstanding" value={formatRs(totalOutstanding)} tone={totalOutstanding > 0 ? "negative" : "positive"} />
+        <StatCard label="Owed to you" value={formatRs(totalOwed)} tone={totalOwed > 0 ? "negative" : "positive"} />
+        <StatCard label="Paid ahead" value={formatRs(paidAhead)} />
       </div>
 
       <CustomersTable rows={rows} isAdmin={isAdmin} canEdit={canEdit} canToggle={canToggle} />

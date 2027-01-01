@@ -67,7 +67,9 @@ export default function CustomersTable({
       header: "Balance",
       sortValue: (r) => r.outstandingBalance,
       render: (r) => (
-        <span className={r.outstandingBalance > 0 ? "text-danger font-medium" : "text-text-muted"}>{formatRs(r.outstandingBalance)}</span>
+        <span className={r.outstandingBalance > 0 ? "text-danger font-medium" : "text-text-muted"}>
+          {r.outstandingBalance < 0 ? `${formatRs(-r.outstandingBalance)} paid ahead` : formatRs(r.outstandingBalance)}
+        </span>
       ),
     },
     {
