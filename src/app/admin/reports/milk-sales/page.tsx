@@ -73,11 +73,6 @@ export default async function MilkSalesPage({
     amount: s.amount,
   }));
 
-  const sum = (shift: "MORNING" | "AFTERNOON" | "EVENING" | null) =>
-    sales.filter((s) => s.shift === shift).reduce((n, s) => n + s.litres, 0);
-  const morning = sum("MORNING");
-  const afternoon = sum("AFTERNOON");
-  const evening = sum("EVENING");
   const total = sales.reduce((n, s) => n + s.litres, 0);
   const totalAmount = sales.reduce((n, s) => n + s.amount, 0);
 
@@ -140,14 +135,12 @@ export default async function MilkSalesPage({
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <StatCard label="1st Sale" value={`${morning.toLocaleString()} L`} />
-            <StatCard label="2nd Sale" value={`${afternoon.toLocaleString()} L`} />
-            <StatCard label="3rd Sale" value={`${evening.toLocaleString()} L`} />
-            <StatCard label="Total" value={`${total.toLocaleString()} L · ${formatRs(totalAmount)}`} />
+          <div className="grid grid-cols-2 gap-4">
+            <StatCard label="Total litres" value={`${total.toLocaleString()} L`} />
+            <StatCard label="Total amount" value={formatRs(totalAmount)} />
           </div>
 
-          <MilkSalesLedger sales={ledgerRows} showSessions customers={customers} isAdmin={canEdit} deleteNeedsApproval={needsApproval} />
+          <MilkSalesLedger sales={ledgerRows} customers={customers} isAdmin={canEdit} deleteNeedsApproval={needsApproval} />
         </>
       )}
 

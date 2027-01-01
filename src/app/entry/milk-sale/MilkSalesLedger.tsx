@@ -35,13 +35,11 @@ function EditRow({
   customers,
   onCancel,
   colSpan,
-  showSessions,
 }: {
   sale: LedgerSaleRow;
   customers: CustomerOption[];
   onCancel: () => void;
   colSpan: number;
-  showSessions: boolean;
 }) {
   const [state, formAction, isPending] = useKeptForm<FormState>(updateMilkSale, undefined);
 
@@ -52,23 +50,8 @@ function EditRow({
       <td colSpan={colSpan} className="px-3 py-2">
         <form method="post" onSubmit={formAction} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="id" value={sale.id} />
-          {!showSessions && (
-            // Preserved as-is -- this simpler ledger doesn't expose a shift
-            // editor, so editing here must never silently clear a shift tag
-            // set elsewhere (e.g. the Milk Sales page's Add Sale form).
-            <input type="hidden" name="shift" value={sale.shift ?? ""} />
-          )}
-          {showSessions && (
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-neutral-500">Session</label>
-              <select name="shift" defaultValue={sale.shift ?? ""} className="border border-neutral-300 rounded px-2 py-1 text-sm">
-                <option value="">Unspecified</option>
-                <option value="MORNING">Morning</option>
-                <option value="AFTERNOON">Afternoon</option>
-                <option value="EVENING">Evening</option>
-              </select>
-            </div>
-          )}
+          {/* this ledger has no shift editor, so a shift set elsewhere is carried through unchanged */}
+          <input type="hidden" name="shift" value={sale.shift ?? ""} />
           <div className="flex flex-col gap-1">
             <label className="text-xs text-neutral-500">Date</label>
             <input name="date" type="date" defaultValue={sale.date} required className="border border-neutral-300 rounded px-2 py-1 text-sm" />
@@ -99,19 +82,13 @@ function EditRow({
   );
 }
 
-function shiftLitres(s: LedgerSaleRow, shift: "MORNING" | "AFTERNOON" | "EVENING"): string {
-  return s.shift === shift ? s.litres.toFixed(1) : "0.0";
-}
-
 export default function MilkSalesLedger({
   sales,
-  showSessions = false,
   customers = [],
   isAdmin = false,
   deleteNeedsApproval = false,
 }: {
   sales: LedgerSaleRow[];
-  showSessions?: boolean;
   customers?: CustomerOption[];
   /** shows the Edit / Delete buttons (the Admin and the farm manager) */
   isAdmin?: boolean;
@@ -119,7 +96,7 @@ export default function MilkSalesLedger({
   deleteNeedsApproval?: boolean;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const colCount = showSessions ? 9 : 6;
+  const colCount = 6;
 
   return (
     <div className="overflow-x-auto bg-white border border-neutral-200 rounded-lg">
@@ -128,16 +105,7 @@ export default function MilkSalesLedger({
           <tr>
             <th className="text-left px-3 py-2">Date</th>
             <th className="text-left px-3 py-2">Customer</th>
-            {showSessions ? (
-              <>
-                <th className="text-right px-3 py-2">1st</th>
-                <th className="text-right px-3 py-2">2nd</th>
-                <th className="text-right px-3 py-2">3rd</th>
-                <th className="text-right px-3 py-2">Total</th>
-              </>
-            ) : (
-              <th className="text-right px-3 py-2">Litres</th>
-            )}
+            <th className="text-right px-3 py-2">Litres</th>
             <th className="text-right px-3 py-2">Rate</th>
             <th className="text-right px-3 py-2">Amount</th>
             {isAdmin && <th className="text-left px-3 py-2">Actions</th>}
@@ -146,7 +114,7 @@ export default function MilkSalesLedger({
         <tbody>
           {sales.map((s) =>
             editingId === s.id ? (
-              <EditRow key={s.id} sale={s} customers={customers} onCancel={() => setEditingId(null)} colSpan={colCount} showSessions={showSessions} />
+              <EditRow key={s.id} sale={s} customers={customers} onCancel={() => setEditingId(null)} colSpan={colCount} />
             ) : (
               <tr key={s.id} className="border-t border-neutral-100">
                 <td className="px-3 py-2">{s.date}</td>
@@ -159,16 +127,7 @@ export default function MilkSalesLedger({
                     s.buyer
                   )}
                 </td>
-                {showSessions ? (
-                  <>
-                    <td className="px-3 py-2 text-right">{shiftLitres(s, "MORNING")}</td>
-                    <td className="px-3 py-2 text-right">{shiftLitres(s, "AFTERNOON")}</td>
-                    <td className="px-3 py-2 text-right">{shiftLitres(s, "EVENING")}</td>
-                    <td className="px-3 py-2 text-right font-medium">{s.litres.toFixed(1)}L</td>
-                  </>
-                ) : (
-                  <td className="px-3 py-2 text-right">{s.litres.toFixed(1)}</td>
-                )}
+                <td className="px-3 py-2 text-right">{s.litres.toFixed(1)}</td>
                 <td className="px-3 py-2 text-right">{s.rate !== null ? `Rs ${s.rate.toFixed(2)}` : "—"}</td>
                 <td className="px-3 py-2 text-right">{formatRs(s.amount)}</td>
                 {isAdmin && (
