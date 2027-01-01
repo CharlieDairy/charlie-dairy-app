@@ -50,3 +50,49 @@ export function capitalFromCash(rows: CashCapitalSource[], known: string[]): Cap
       cashEntryNo: r.entryNo,
     }));
 }
+
+/** The loan rounds share one column, as do the Phase 3 instalments; every other venture has its own. */
+export function ventureGroup(venture: string | null): string {
+  const v = venture?.trim() ?? "";
+  if (/^loan/i.test(v)) return "Loans";
+  if (/^phase\s*3/i.test(v)) return "Phase 3";
+  return v || "Other";
+}
+
+const GROUP_ORDER = ["Dairy", "Phase 3", "Fattening", "Loans"];
+
+type Sums = { byGroup: Record<string, number>; putIn: number; takenBack: number; net: number };
+export type PartnerSummarySheet = {
+  groups: string[];
+  partners: (Sums & { partner: string; share: number })[];
+  totals: Sums;
+};
+
+const noSums = (): Sums => ({ byGroup: {}, putIn: 0, takenBack: 0, net: 0 });
+
+/** The summary sheet: one line per partner, largest capital first. */
+export function summariseByPartner(rows: CapitalRow[]): PartnerSummarySheet {
+  const byPartner = new Map<string, Sums>();
+  const totals = noSums();
+  const groups = new Set<string>();
+  for (const r of rows) {
+    const group = ventureGroup(r.venture);
+    groups.add(group);
+    const sums = byPartner.get(r.partner) ?? noSums();
+    byPartner.set(r.partner, sums);
+    for (const s of [sums, totals]) {
+      s.byGroup[group] = (s.byGroup[group] ?? 0) + r.credit - r.debit;
+      s.putIn += r.credit;
+      s.takenBack += r.debit;
+      s.net += r.credit - r.debit;
+    }
+  }
+  const rank = (g: string) => (GROUP_ORDER.indexOf(g) + 1) || GROUP_ORDER.length + 1;
+  return {
+    groups: [...groups].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)),
+    partners: [...byPartner]
+      .map(([partner, s]) => ({ partner, ...s, share: totals.net ? s.net / totals.net : 0 }))
+      .sort((a, b) => b.net - a.net || a.partner.localeCompare(b.partner)),
+    totals,
+  };
+}

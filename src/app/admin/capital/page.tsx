@@ -4,38 +4,40 @@ import { formatRs } from "@/lib/format";
 import StatCard from "@/components/StatCard";
 import { getCapitalRows } from "@/lib/reports/partnerCapital";
 import CapitalLedgerTable from "./CapitalLedgerTable";
+import PartnerSummary from "./PartnerSummary";
+import PrintButton from "@/app/admin/reports/milk-sales/PrintButton";
+import { summariseByPartner } from "@/lib/partnerCapital";
+import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 
 export default async function CapitalAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ venture?: string }>;
+  searchParams: Promise<{ venture?: string; partner?: string }>;
 }) {
-  const { venture: ventureFilter } = await searchParams;
+  const { venture: ventureFilter, partner: partnerFilter } = await searchParams;
   const session = await auth();
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
 
   const all = await getCapitalRows();
-  const entries = ventureFilter ? all.filter((e) => e.venture === ventureFilter) : all;
+  const inVenture = ventureFilter ? all.filter((e) => e.venture === ventureFilter) : all;
+  // the summary always shows every partner; picking one narrows the totals and the entries below it
+  const entries = partnerFilter ? inVenture.filter((e) => e.partner === partnerFilter) : inVenture;
+  const sheet = summariseByPartner(inVenture);
   const ventures = [...new Set(all.map((e) => e.venture).filter((v): v is string => !!v))].sort();
   const partners = [...new Set(all.map((e) => e.partner))].sort();
 
   const totalCredit = entries.reduce((n, e) => n + e.credit, 0);
   const totalDebit = entries.reduce((n, e) => n + e.debit, 0);
 
-  const byPartner = new Map<string, number>();
-  for (const e of entries) {
-    byPartner.set(e.partner, (byPartner.get(e.partner) ?? 0) + e.credit - e.debit);
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold text-neutral-900">Capital Ledger</h1>
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-neutral-500 print:hidden">
         Spans multiple ventures (Dairy, Fattening, various loan tranches) tracked by the same partner group.
         Filter by venture below to see Charlie Dairy-specific entries only.
       </p>
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      <div className="flex flex-wrap gap-2 text-sm print:hidden">
         <Link href="/admin/capital" className={`px-3 py-1 rounded-full border ${!ventureFilter ? "bg-green-700 text-white border-green-700" : "border-neutral-300 text-neutral-700"}`}>
           All ventures
         </Link>
@@ -45,6 +47,27 @@ export default async function CapitalAdminPage({
           </Link>
         ))}
       </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-neutral-900">
+            Summary by partner{ventureFilter ? ` — ${ventureFilter}` : ""}, as at {farmDateKey()}
+          </h2>
+          <PrintButton />
+        </div>
+        <PartnerSummary sheet={sheet} venture={ventureFilter} />
+        <p className="text-xs text-neutral-500 print:hidden">Press a partner&apos;s name to see their entries.</p>
+      </div>
+
+      <div id="entries" className="flex flex-col gap-6 print:hidden">
+      {partnerFilter && (
+        <p className="text-sm text-neutral-700">
+          Showing <b>{partnerFilter}</b> only.{" "}
+          <Link href={ventureFilter ? `/admin/capital?venture=${encodeURIComponent(ventureFilter)}` : "/admin/capital"} className="text-green-700 underline">
+            Show all partners
+          </Link>
+        </p>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Entries" value={entries.length.toLocaleString()} />
@@ -66,15 +89,6 @@ export default async function CapitalAdminPage({
         )}
       </div>
 
-      <div className="grid sm:grid-cols-3 md:grid-cols-4 gap-3">
-        {Array.from(byPartner.entries()).map(([partner, balance]) => (
-          <div key={partner} className="bg-white border border-neutral-200 rounded-lg p-3">
-            <div className="text-xs text-neutral-500">{partner}</div>
-            <div className={`font-medium ${balance >= 0 ? "text-green-700" : "text-red-600"}`}>{formatRs(balance)}</div>
-          </div>
-        ))}
-      </div>
-
       <CapitalLedgerTable
         entries={entries.map((e) => ({
           id: e.id,
@@ -90,6 +104,7 @@ export default async function CapitalAdminPage({
         ventures={ventures}
         isAdmin={isAdmin}
       />
+      </div>
     </div>
   );
 }
