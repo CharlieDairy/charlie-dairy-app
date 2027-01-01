@@ -3,22 +3,18 @@
 import { useRef, useState } from "react";
 import EventDate from "@/components/EventDate";
 import { useKeptForm } from "@/components/useKeptForm";
-import { EXPENSE_KINDS, EXPENSE_LABEL, PAID, RECEIVED, VET_KINDS, VET_LABEL, type MoneyPurpose } from "@/lib/money";
+import { EXPENSE_KINDS, EXPENSE_LABEL, PAID, RECEIVED, VET_KINDS, VET_LABEL, ownChoice, type MoneyPurpose } from "@/lib/money";
 import { submitMoney, type FormState } from "./actions";
+import type { MoneyOptions } from "./loadMoneyOptions";
 
-type Props = {
-  customers: string[];
-  employees: { id: string; name: string; monthlySalary: number | null }[];
-  feeds: { name: string; unit: string }[];
-  bills: { id: string; supplier: string; date: string; description: string | null; left: number }[];
-  deliveries: { id: string; date: string; feedType: string; quantity: number; rate: number | null }[];
-  medicines: { id: string; name: string; unit: string | null }[];
-  suppliers: string[];
-  tags: string[];
-  /** a bill chosen on the Bills to Pay page */
-  startBill?: string;
-  /** only the Admin records money from or to a partner */
-  partners?: boolean;
+/** What a link from another screen has already chosen. */
+export type MoneyStart = { purpose?: MoneyPurpose; customer?: string; employeeId?: string; billId?: string };
+
+type Props = MoneyOptions & {
+  /** Cash In or Cash Out, as pressed in the Cash Book */
+  direction: "IN" | "OUT";
+  defaultMode?: "CASH" | "BANK";
+  start?: MoneyStart;
 };
 
 const BOX = "border border-neutral-300 rounded-md px-3 py-2 text-base w-full";
@@ -35,9 +31,10 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-export default function MoneyForm({ customers, employees, feeds, bills, deliveries, medicines, suppliers, tags, startBill, partners = false }: Props) {
-  const [direction, setDirection] = useState<"IN" | "OUT">(startBill ? "OUT" : "IN");
-  const [purpose, setPurpose] = useState<MoneyPurpose | null>(startBill ? "bill" : null);
+export default function MoneyForm({ customers, employees, feeds, bills, deliveries, medicines, suppliers, tags, categories, partners, direction, defaultMode = "CASH", start }: Props) {
+  const startBill = bills.find((b) => b.id === start?.billId);
+  const startSalary = employees.find((e) => e.id === start?.employeeId)?.monthlySalary;
+  const [purpose, setPurpose] = useState<MoneyPurpose | null>(startBill ? "bill" : (start?.purpose ?? null));
   const [later, setLater] = useState(false);
   const [delivery, setDelivery] = useState("");
   const [vetKind, setVetKind] = useState<(typeof VET_KINDS)[number]>("ai");
@@ -55,7 +52,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
   };
   const canPayLater = purpose === "feed" || purpose === "vet" || purpose === "expense";
   const picked = purpose === "feed" ? deliveries.find((d) => d.id === delivery) : undefined;
-  const startLeft = bills.find((b) => b.id === startBill)?.left;
+  const startAmount = purpose === "bill" ? startBill?.left : purpose === "salary" ? startSalary : undefined;
 
   return (
     <form
@@ -69,24 +66,6 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
       className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4"
     >
       <input type="hidden" name="purpose" value={purpose ?? ""} />
-      <div className="grid grid-cols-2 gap-2">
-        {(["IN", "OUT"] as const).map((d) => (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={direction === d}
-            onClick={() => {
-              setDirection(d);
-              setPurpose(null);
-              setLater(false);
-            }}
-            className={`rounded-md border py-3 text-base font-semibold ${direction !== d ? "border-neutral-300 text-neutral-600" : d === "IN" ? "border-green-700 bg-green-700 text-white" : "border-red-600 bg-red-600 text-white"}`}
-          >
-            {d === "IN" ? "Money received" : "Money paid"}
-          </button>
-        ))}
-      </div>
-
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-neutral-700">What for?</span>
         <div className="flex flex-wrap gap-2">
@@ -104,7 +83,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
           <div key={purpose} className="flex flex-col gap-4">
             {purpose === "milk" && (
               <Field id="customer" label="Which customer?">
-                <select id="customer" name="customer" required defaultValue="" className={`${BOX} bg-white`}>
+                <select id="customer" name="customer" required defaultValue={start?.customer ?? ""} className={`${BOX} bg-white`}>
                   <option value="">Select a customer…</option>
                   {customers.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -187,7 +166,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                     id="employeeId"
                     name="employeeId"
                     required
-                    defaultValue=""
+                    defaultValue={start?.employeeId ?? ""}
                     onChange={(e) => fill(employees.find((x) => x.id === e.target.value)?.monthlySalary)}
                     className={`${BOX} bg-white`}
                   >
@@ -241,17 +220,25 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                 <p className="text-sm text-neutral-600">No bill is waiting to be paid.</p>
               ) : (
                 <Field id="billId" label="Which bill?">
-                  <select id="billId" name="billId" required defaultValue={startBill ?? ""} onChange={(e) => fill(bills.find((b) => b.id === e.target.value)?.left)} className={`${BOX} bg-white`}>
+                  <select id="billId" name="billId" required defaultValue={startBill?.id ?? ""} onChange={(e) => fill(bills.find((b) => b.id === e.target.value)?.left)} className={`${BOX} bg-white`}>
                     <option value="">Choose…</option>
                     {bills.map((b) => <option key={b.id} value={b.id}>{b.supplier} · {rs(b.left)} · {b.date}{b.description ? ` · ${b.description}` : ""}</option>)}
                   </select>
                 </Field>
               ))}
+            {(purpose === "otherIn" || purpose === "expense") && (
+              <Field id="category" label="Cash book category (leave empty unless none of the choices fit)">
+                <input id="category" name="category" list="category-options" maxLength={100} className={BOX} />
+                <datalist id="category-options">
+                  {categories.filter((c) => !ownChoice(c, direction)).map((c) => <option key={c} value={c} />)}
+                </datalist>
+              </Field>
+            )}
           </div>
 
           <EventDate />
           <Field id="amount" label="Amount (Rs)">
-            <input ref={amountRef} id="amount" name="amount" type="number" step="0.01" min="0" required defaultValue={startLeft ? Math.round(startLeft) : ""} className={BOX} />
+            <input ref={amountRef} id="amount" name="amount" type="number" step="0.01" min="0" required defaultValue={startAmount ? Math.round(startAmount) : ""} className={BOX} />
           </Field>
 
           {canPayLater && (
@@ -262,8 +249,8 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
           )}
           {!(canPayLater && later) && (
             <div className="flex gap-4">
-              <label className="flex items-center gap-2"><input type="radio" name="mode" value="CASH" defaultChecked /> Cash</label>
-              <label className="flex items-center gap-2"><input type="radio" name="mode" value="BANK" /> Bank</label>
+              <label className="flex items-center gap-2"><input type="radio" name="mode" value="CASH" defaultChecked={defaultMode === "CASH"} /> Cash</label>
+              <label className="flex items-center gap-2"><input type="radio" name="mode" value="BANK" defaultChecked={defaultMode === "BANK"} /> Bank</label>
             </div>
           )}
 

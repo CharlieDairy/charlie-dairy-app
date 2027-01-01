@@ -2,9 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
-import { getLiveUser } from "@/lib/access";
+import { getLiveUser, hasPermission } from "@/lib/access";
+import { loadMoneyOptions } from "@/app/entry/money/loadMoneyOptions";
+import { MONEY_PURPOSES, RECEIVED } from "@/lib/money";
 import { seesPartners } from "@/lib/modules";
 import { formatRs } from "@/lib/format";
+import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
 import PeriodBar from "@/components/PeriodBar";
@@ -110,7 +113,8 @@ function BookTable({ title, note, rows, total }: { title: string; note: string; 
 export default async function CashRegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; from?: string; to?: string; mode?: string; book?: string }>;
+  /** add, for, customer, employee and bill: another screen asking for the money form with something already chosen */
+  searchParams: Promise<{ period?: string; from?: string; to?: string; mode?: string; book?: string; add?: string; for?: string; customer?: string; employee?: string; bill?: string }>;
 }) {
   const params = await searchParams;
   const { period, from, to } = await resolvePeriod(params, "month");
@@ -127,7 +131,7 @@ export default async function CashRegisterPage({
   const back = <Link href="/admin/reports/cash-register" className="link-btn">← All cash books</Link>;
 
   // Opening the Cash Book shows every book first. Someone with only the petty cash book goes straight into it.
-  if (partners && !params.book && !params.mode) {
+  if (partners && !params.book && !params.mode && !params.add && !params.bill) {
     const accounts = await accountBooks();
     return (
       <div className="flex flex-col gap-6">
@@ -181,11 +185,10 @@ export default async function CashRegisterPage({
         <PeriodBar period={period} from={from} to={to} extraParams={{ book: book.key }} />
         <CashRegisterTable
           key={book.key}
-          book={{ id: book.key, today: new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10), projects: distinct(all.map((e) => e.project)) }}
+          book={{ id: book.key, today: farmDateKey(), projects: distinct(all.map((e) => e.project)) }}
           entries={entries}
           categories={distinct(all.map((e) => e.category))}
           vendorNames={distinct(all.map((e) => e.party))}
-          customerNames={[]}
           isAdmin
           summary={<SummaryBoxes opening={earlier.at(-1)?.balance ?? 0} totalIn={inPeriod.reduce((n, e) => n + e.amountIn, 0)} totalOut={inPeriod.reduce((n, e) => n + e.amountOut, 0)} />}
         />
@@ -193,7 +196,7 @@ export default async function CashRegisterPage({
     );
   }
 
-  const [transactions, before, beforeByMode, categoryRows, vendors, customers] = await Promise.all([
+  const [transactions, before, beforeByMode, categoryRows, vendors, moneyOptions] = await Promise.all([
     prisma.cashTransaction.findMany({
       where: { date: { gte: range.start, lt: range.end }, ...modeWhere },
       orderBy: [{ date: "asc" }, { entryNo: "asc" }],
@@ -202,12 +205,23 @@ export default async function CashRegisterPage({
     prisma.cashTransaction.groupBy({ by: ["mode"], where: { date: { lt: range.start } }, _sum: { amountIn: true, amountOut: true } }),
     prisma.cashTransaction.findMany({ select: { category: true }, distinct: ["category"], orderBy: { category: "asc" } }),
     prisma.vendor.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } }),
-    prisma.customer.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } }),
+    user && hasPermission(user, "financial", "CREATE") ? loadMoneyOptions(user.role) : null,
   ]);
 
   const editorIds = [...new Set(transactions.map((t) => t.updatedById).filter((x): x is string => !!x))];
   const editors = editorIds.length ? await prisma.user.findMany({ where: { id: { in: editorIds } }, select: { id: true, name: true } }) : [];
   const editorName = new Map(editors.map((u) => [u.id, u.name]));
+
+  const purpose = MONEY_PURPOSES.find((p) => p === params.for);
+  const addOpen = params.bill || params.add === "out" ? ("OUT" as const) : params.add === "in" || (purpose && RECEIVED.some((r) => r.key === purpose)) ? ("IN" as const) : undefined;
+  const money = moneyOptions
+    ? {
+        options: moneyOptions,
+        defaultMode: mode === "BANK" ? ("BANK" as const) : ("CASH" as const),
+        open: addOpen,
+        start: { purpose, customer: params.customer, employeeId: params.employee, billId: params.bill },
+      }
+    : undefined;
 
   const categories = categoryRows.map((r) => r.category).filter((c) => partners || !isPartnerCategory(c));
   const vendorNames = vendors.map((v) => v.name);
@@ -280,7 +294,7 @@ export default async function CashRegisterPage({
         entries={rows}
         categories={categories}
         vendorNames={vendorNames}
-        customerNames={customers.map((c) => c.name)}
+        money={money}
         isAdmin={isAdmin}
         deleteNeedsApproval={!isAdmin}
         summary={summary}

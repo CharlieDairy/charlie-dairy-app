@@ -12,7 +12,6 @@ import type { LedgerSaleRow } from "@/app/entry/milk-sale/MilkSalesLedger";
 import MilkSalesLedger from "@/app/entry/milk-sale/MilkSalesLedger";
 import WithdrawalWarningBanner from "@/components/WithdrawalWarningBanner";
 import PeriodBar from "@/components/PeriodBar";
-import RecordPaymentButton from "./RecordPaymentButton";
 import CustomerAccount from "./CustomerAccount";
 import { customerAccount } from "@/lib/reports/customerAccount";
 import RecordActions from "@/components/RecordActions";
@@ -82,7 +81,7 @@ export default async function MilkSalesPage({
         <h1 className="text-2xl font-semibold text-neutral-900">Milk Sales</h1>
         <div className="flex items-center gap-2">
           <Link href="/entry/milk-sale" className="link-btn link-btn-primary">+ Record a sale →</Link>
-          <RecordPaymentButton customers={customers} defaultCustomer={params.buyer} />
+          <Link href={`/admin/reports/cash-register?add=in&for=milk${params.buyer ? `&customer=${encodeURIComponent(params.buyer)}` : ""}`} className="link-btn link-btn-primary">+ Record payment →</Link>
           <a href="/api/bulk/export?type=milkSales" className="bg-neutral-800 text-white rounded-md px-3 py-2 text-sm font-medium hover:bg-neutral-900">
             Download CSV
           </a>

@@ -5,7 +5,8 @@ import { useActionState } from "react";
 import { formatRs } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { deleteConfirm } from "@/lib/deleteConfirm";
-import CashForm from "@/app/entry/cash/CashForm";
+import MoneyForm, { type MoneyStart } from "@/app/entry/money/MoneyForm";
+import type { MoneyOptions } from "@/app/entry/money/loadMoneyOptions";
 import { updateCashEntry, deleteCashEntry, deleteCashEntries, type FormState, type BulkDeleteState } from "@/app/entry/cash/actions";
 import { useKeptForm } from "@/components/useKeptForm";
 import AddEntryForm from "@/app/admin/cash-books/[id]/AddEntryForm";
@@ -180,7 +181,7 @@ export default function CashRegisterTable({
   entries,
   categories,
   vendorNames,
-  customerNames,
+  money,
   isAdmin = false,
   deleteNeedsApproval = false,
   summary,
@@ -189,7 +190,8 @@ export default function CashRegisterTable({
   entries: CashRow[];
   categories: string[];
   vendorNames: string[];
-  customerNames: string[];
+  /** for Cash In and Cash Out in the accounts; left out for someone who may only look */
+  money?: { options: MoneyOptions; defaultMode: "CASH" | "BANK"; open?: "IN" | "OUT"; start?: MoneyStart };
   isAdmin?: boolean;
   /** the farm manager's delete is a request the Admin has to approve */
   deleteNeedsApproval?: boolean;
@@ -203,7 +205,7 @@ export default function CashRegisterTable({
   const [query, setQuery] = useState("");
   const [type, setType] = useState<"ALL" | "IN" | "OUT">("ALL");
   const [page, setPage] = useState(0);
-  const [open, setOpen] = useState<"IN" | "OUT" | null>(null);
+  const [open, setOpen] = useState<"IN" | "OUT" | null>(money?.open ?? null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Entries that were deleted drop out of the selection by themselves.
@@ -268,6 +270,7 @@ export default function CashRegisterTable({
           />
           <kbd className="hidden md:inline text-[11px] border border-neutral-300 rounded px-1.5 py-0.5 text-neutral-500">/</kbd>
         </label>
+        {(book || money) && (
         <div className="ml-auto flex gap-2">
           <button
             type="button"
@@ -284,10 +287,12 @@ export default function CashRegisterTable({
             − Cash Out
           </button>
         </div>
+        )}
       </div>
-      {open && (book
-        ? <AddEntryForm key={open} bookId={book.id} direction={open} today={book.today} categories={categories} projects={book.projects} />
-        : <CashForm key={open} categories={categories} vendorNames={vendorNames} customerNames={customerNames} direction={open} />)}
+      {open && book && <AddEntryForm key={open} bookId={book.id} direction={open} today={book.today} categories={categories} projects={book.projects} />}
+      {open && !book && money && (
+        <MoneyForm key={open} {...money.options} direction={open} defaultMode={money.defaultMode} start={open === money.open ? money.start : undefined} />
+      )}
 
       {summary}
 

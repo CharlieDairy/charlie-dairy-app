@@ -24,12 +24,12 @@ export default async function BillsPage() {
           <h1 className="text-2xl font-semibold text-neutral-900">Bills to Pay</h1>
           <p className="text-sm text-neutral-500">{unpaid.length ? `${formatRs(owed)} still owed` : "Nothing is owed."}</p>
         </div>
-        <Link href="/entry/money" className="link-btn link-btn-primary">+ Money Entry</Link>
+        <Link href="/admin/reports/cash-register?add=out" className="link-btn link-btn-primary">+ Cash Out</Link>
       </div>
 
       {unpaid.length === 0 && (
         <p className="rounded-lg border border-neutral-200 bg-white p-4 text-sm text-neutral-600">
-          When something is bought and not paid for, choose &quot;Not paid yet&quot; in Money Entry and it appears here.
+          When something is bought and not paid for, press Cash Out in the Cash Book, choose &quot;Not paid yet&quot; and it appears here.
         </p>
       )}
 
@@ -43,7 +43,7 @@ export default async function BillsPage() {
             </div>
             <p className="text-lg font-semibold text-neutral-900">{formatRs(b.left)}</p>
           </div>
-          <Link href={`/entry/money?bill=${b.id}`} className="link-btn link-btn-primary w-fit">Pay</Link>
+          <Link href={`/admin/reports/cash-register?bill=${b.id}`} className="link-btn link-btn-primary w-fit">Pay</Link>
           <BillActions bill={{ id: b.id, supplier: b.supplier, date: dayKey(b.date), amount: b.amount, description: b.description }} />
         </div>
       ))}

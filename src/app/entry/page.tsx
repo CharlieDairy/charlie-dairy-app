@@ -28,7 +28,7 @@ const groups: { title: string; tiles: Tile[] }[] = [
   {
     title: "Money",
     tiles: [
-      { href: "/entry/money", label: "Money Entry", desc: "Received or paid: milk money, feed, salary, A.I., other costs", module: "financial" },
+      { href: "/admin/reports/cash-register", label: "Cash Book", desc: "Cash In or Cash Out: milk money, feed, salary, A.I., other costs", module: "financial" },
       { href: "/entry/bills", label: "Bills to Pay", desc: "Bought and not paid for yet", module: "financial" },
     ],
   },

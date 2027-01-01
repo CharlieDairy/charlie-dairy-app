@@ -1,4 +1,4 @@
-// The one Money entry screen (src/app/entry/money): what a payment can be for, and the Cash Register category each
+// The one money form, opened by Cash In and Cash Out in the Cash Book: what a payment can be for, and the Cash Register category each
 // one is filed under. The categories are the ones already in the cash books, so the P&L counts them as before
 // (see accounting/cashClass.ts).
 
@@ -64,4 +64,16 @@ export function moneyRemark(lead: string | null, tags: string[], note: string | 
 export function billRemaining(amount: number, payments: { amountOut: number }[]): number {
   const left = amount - payments.reduce((n, p) => n + p.amountOut, 0);
   return left > 0.5 ? Math.round(left * 100) / 100 : 0;
+}
+
+/** The choice that must be used for a category, because it also updates another record. Null: file it by hand. */
+export function ownChoice(category: string, direction: "IN" | "OUT"): string | null {
+  const c = category.trim().toLowerCase();
+  if (c === "cash from company") return direction === "IN" ? "From a partner" : "To a partner";
+  if (direction === "IN") {
+    if (c === "cash sale proceed for milk" || c === "milk sale payment") return "Milk money";
+    return c === ANIMAL_SALE_CATEGORY.cow.toLowerCase() || c === ANIMAL_SALE_CATEGORY.calf.toLowerCase() ? "Animal or calf sold" : null;
+  }
+  if (c === "opex feed" || c === "feed supliment") return "Feed or supplement";
+  return c === "opex salaries" ? "Salary" : null;
 }

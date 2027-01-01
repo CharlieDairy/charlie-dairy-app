@@ -13,7 +13,7 @@ import { submitCash } from "@/app/entry/cash/actions";
 import { recordSalaryPayment } from "@/app/admin/team/actions";
 import {
   ANIMAL_SALE_CATEGORY, EXPENSE_CATEGORY, EXPENSE_KINDS, MONEY_PURPOSES, OTHER_IN_CATEGORY, PARTNER_CATEGORY,
-  VET_CATEGORY, VET_KINDS, VET_LABEL, billRemaining, feedCashCategory, moneyRemark, parseTagList,
+  VET_CATEGORY, VET_KINDS, VET_LABEL, billRemaining, feedCashCategory, moneyRemark, ownChoice, parseTagList,
 } from "@/lib/money";
 
 export type FormState = { success: boolean; message: string } | undefined;
@@ -25,7 +25,7 @@ const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
 function refresh() {
   for (const p of [
-    "/entry/money", "/entry/bills", "/admin", "/admin/customers",
+    "/entry/bills", "/admin", "/admin/customers",
     "/admin/reports/cash-register", "/admin/reports/cashflow", "/admin/reports/pl",
     "/admin/reports/balance-sheet", "/admin/reports/expense-breakdown", "/admin/reports/animal-pnl",
   ]) revalidatePath(p);
@@ -54,7 +54,8 @@ export async function submitMoney(_prev: FormState, formData: FormData): Promise
       return viaCashEntry(formData, purpose === "partnerIn" ? "IN" : "OUT", PARTNER_CATEGORY, partner, optText(formData, "note", "Note", { max: 500 }));
     }
     if (purpose === "otherIn") {
-      return viaCashEntry(formData, "IN", OTHER_IN_CATEGORY, optText(formData, "party", "From", { max: 100 }), reqText(formData, "note", "What it was for", { max: 500 }));
+      const category = handPicked(formData, "IN") ?? OTHER_IN_CATEGORY;
+      return viaCashEntry(formData, "IN", category, optText(formData, "party", "From", { max: 100 }), reqText(formData, "note", "What it was for", { max: 500 }));
     }
 
     const date = reqDate(formData, "date", "Date");
@@ -69,8 +70,16 @@ export async function submitMoney(_prev: FormState, formData: FormData): Promise
     const kind = reqEnum(formData, "expenseKind", "Kind of cost", EXPENSE_KINDS);
     const what = reqText(formData, "description", "What it was for", { max: 300 });
     const note = optText(formData, "note", "Note", { max: 300 });
-    return spend(user, formData, date, amount, EXPENSE_CATEGORY[kind], moneyRemark(what, [], note));
+    return spend(user, formData, date, amount, handPicked(formData, "OUT") ?? EXPENSE_CATEGORY[kind], moneyRemark(what, [], note));
   });
+}
+
+/** A category typed in place of the usual one. Categories that update another record must use their own choice. */
+function handPicked(formData: FormData, direction: "IN" | "OUT"): string | null {
+  const category = optText(formData, "category", "Category", { max: 100 });
+  const choice = category ? ownChoice(category, direction) : null;
+  if (choice) throw new ValidationError(`For "${category}" choose "${choice}" instead, so its other records are updated.`);
+  return category;
 }
 
 /** The plain cases go through Cash Entry's own save, so the two screens can never behave differently. */

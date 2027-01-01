@@ -87,12 +87,12 @@ export default function MobileNav({ role }: { role: string }) {
     {
       group: "Money",
       items: [
-        { href: "/entry/money", label: "Money Entry" },
+        { href: "/admin/reports/cash-register?mode=ALL", label: "Cash In / Out" },
         { href: "/entry/bills", label: "Bills to Pay" },
       ],
     },
   ]
-    .map((g) => ({ ...g, items: g.items.filter((i) => roleCanOpenPath(role, i.href)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => roleCanOpenPath(role, i.href.split("?")[0])) }))
     .filter((g) => g.items.length > 0);
 
   useEffect(() => {

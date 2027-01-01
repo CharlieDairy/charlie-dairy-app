@@ -20,7 +20,7 @@ test("every menu entry points at a real page, once", () => {
 
 test("every screen under /admin and /entry is in the menu or in the hidden list", () => {
   // pages reached from inside another screen rather than from the menu
-  const inner = ["/entry/breeding/ai", "/entry/breeding/heat", "/entry/breeding/pregnancy-check", "/entry/milk-usage", "/admin/reports/milk-sales/invoice", "/admin/cash-books"]; // the last only forwards to the Cash Book
+  const inner = ["/entry/breeding/ai", "/entry/breeding/heat", "/entry/breeding/pregnancy-check", "/entry/milk-usage", "/admin/reports/milk-sales/invoice", "/admin/cash-books", "/entry/money", "/entry/cash", "/entry/team/salary"]; // the last four only forward to the Cash Book
   const pages = ["admin", "entry"].flatMap((root) =>
     (readdirSync(path.join(app, root), { recursive: true }) as string[])
       .map((f) => `${root}/${f.replaceAll("\\", "/")}`)
@@ -42,7 +42,7 @@ test("the Farm Manager gets no finance statements, admin screens or Dashboard li
   for (const p of ["/admin", "/admin/users", "/admin/approvals", "/admin/reports/pl", "/admin/capital", "/admin/reports/animal-pnl"]) {
     assert.ok(!shown.includes(p), p);
   }
-  for (const p of ["/entry/daily", "/entry", "/entry/money", "/admin/cows", "/admin/reports/feed"]) assert.ok(shown.includes(p), p);
+  for (const p of ["/entry/daily", "/entry", "/admin/reports/cash-register", "/admin/cows", "/admin/reports/feed"]) assert.ok(shown.includes(p), p);
 });
 
 test("View Only and Partner get no entry forms", () => {

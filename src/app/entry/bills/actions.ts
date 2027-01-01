@@ -25,7 +25,7 @@ export async function updateBill(_prev: FormState, formData: FormData): Promise<
 
     await prisma.pendingBill.update({ where: { id }, data: { supplier, date, amount, description } });
     revalidatePath("/entry/bills");
-    revalidatePath("/entry/money");
+    revalidatePath("/admin/reports/cash-register");
     revalidatePath("/admin/reports/balance-sheet");
     return { success: true, message: "Bill updated." };
   });

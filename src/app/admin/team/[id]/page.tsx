@@ -92,7 +92,7 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
       <div className="bg-white border border-neutral-200 rounded-lg p-4">
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-semibold text-neutral-900">Salary Payments</h2>
-          <Link href="/entry/team/salary" className="link-btn link-btn-primary">+ Record Payment</Link>
+          <Link href={`/admin/reports/cash-register?add=out&for=salary&employee=${employee.id}`} className="link-btn link-btn-primary">+ Record Payment</Link>
         </div>
         {employee.salaryPayments.length === 0 ? (
           <p className="text-sm text-neutral-400">No payments recorded yet.</p>

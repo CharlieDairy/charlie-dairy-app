@@ -30,7 +30,7 @@ export default function ExitForm({ cowId, tag }: { cowId: string; tag: string })
         <input type="checkbox" name="confirm" required className="mt-1" />
         Yes, take tag {tag} off the farm. It leaves the daily lists and reminders.
       </label>
-      <p className="text-xs text-neutral-500">If money was received, enter it in Cash Entry too.</p>
+      <p className="text-xs text-neutral-500">If money was received, also press Cash In in the Cash Book and choose Animal or calf sold.</p>
       {state && (
         <p className={`text-sm ${state.success ? "text-green-700" : "text-red-600"}`} role="status">
           {state.message}
