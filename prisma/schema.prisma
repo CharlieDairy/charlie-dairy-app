@@ -1013,3 +1013,33 @@ model DailyNote {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+/// A copy of one of the owner's CashBook books. Records only: nothing here feeds P&L or the Balance Sheet. Admin only.
+model CashBook {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+  entries   CashBookEntry[]
+}
+
+model CashBookEntry {
+  id        String   @id @default(cuid())
+  bookId    String
+  book      CashBook @relation(fields: [bookId], references: [id])
+  /// the clock time written in the book, held as UTC
+  date      DateTime
+  /// order within the book, for entries of the same minute
+  seq       Int
+  remark    String   @default("")
+  party     String?
+  category  String?
+  mode      String?
+  project   String?
+  enteredBy String?
+  amountIn  Float    @default(0)
+  amountOut Float    @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([bookId, date, seq])
+}

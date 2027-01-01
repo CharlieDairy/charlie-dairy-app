@@ -50,6 +50,7 @@ const PATH_MODULES: { prefix: string; module: PermissionModuleKey }[] = [
   { prefix: "/admin/team", module: "team" },
   { prefix: "/entry/team", module: "team" },
   { prefix: "/admin/users", module: "admin" },
+  { prefix: "/admin/cash-books", module: "admin" },
   { prefix: "/admin/master-data", module: "admin" },
   { prefix: "/admin/bulk", module: "admin" },
   { prefix: "/admin/audit-log", module: "admin" },
@@ -70,7 +71,7 @@ export function accessKey(role: string, fullAccess: boolean | undefined): string
 // What even a manager with all screens can't open: who may sign in, deciding on their own delete requests, the daily
 // notice about their own entries, anything that copies out or replaces the data in bulk, and the Audit Log (it shows
 // every change, partner money included).
-const ADMIN_KEEPS_PREFIXES = ["/admin/users", "/admin/approvals", "/admin/activity", "/admin/bulk", "/admin/backups", "/admin/audit-log"];
+const ADMIN_KEEPS_PREFIXES = ["/admin/cash-books", "/admin/users", "/admin/approvals", "/admin/activity", "/admin/bulk", "/admin/backups", "/admin/audit-log"];
 
 // The Balance Sheet is the Admin's alone (owner's rule, 25 Dec 2026): not a manager's, not a partner's.
 const BALANCE_SHEET_PREFIXES = ["/admin/reports/balance-sheet"];
@@ -87,7 +88,7 @@ export function seesPartners(role: string | undefined): boolean {
 // else (read for View Only; read/write/edit/delete for Editors) but never the
 // Admin panel, P&L, Balance Sheet, Capital Ledger, Assets or Cash Flow.
 // Closed to everyone except the Admin, Partners included: the Admin panel, plus the per-animal P&L.
-const ADMIN_PANEL_PREFIXES = ["/admin/users", "/admin/master-data", "/admin/bulk", "/admin/audit-log", "/admin/backups", "/admin/approvals", "/admin/activity", "/admin/reminder-settings", "/admin/reports/animal-pnl"];
+const ADMIN_PANEL_PREFIXES = ["/admin/cash-books", "/admin/users", "/admin/master-data", "/admin/bulk", "/admin/audit-log", "/admin/backups", "/admin/approvals", "/admin/activity", "/admin/reminder-settings", "/admin/reports/animal-pnl"];
 
 // The other finance statements: closed to Editors and View Only users, open (to read) to Partners.
 const FINANCE_STATEMENT_PREFIXES = [

@@ -11,7 +11,7 @@ export const BACKUP_MODELS = [
   "pregnancyCheck", "calving", "calf", "milkingRecord", "milkUsageRecord", "milkSale",
   "customerPayment", "employee", "salaryPayment", "attendanceRecord",
   "feedTransaction", "feedItem", "customer", "vendor", "pendingBill", "cashTransaction",
-  "capitalEntry", "masterDataItem", "asset", "auditLog", "dailyNote", "deletionRequest", "activityReview",
+  "capitalEntry", "cashBook", "cashBookEntry", "masterDataItem", "asset", "auditLog", "dailyNote", "deletionRequest", "activityReview",
 ] as const;
 
 type Delegate = { findMany: () => Promise<unknown[]> };

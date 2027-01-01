@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { accessKey, roleCanOpenPath, homeFor, seesPartners } from "./modules";
 
-const ADMIN_PANEL = ["/admin/users", "/admin/master-data", "/admin/bulk", "/admin/audit-log", "/admin/backups"];
+const ADMIN_PANEL = ["/admin/cash-books", "/admin/users", "/admin/master-data", "/admin/bulk", "/admin/audit-log", "/admin/backups"];
 const ADMIN_ONLY_REPORTS = ["/admin/reports/animal-pnl"];
 const STATEMENTS = ["/admin/reports/pl", "/admin/reports/cashflow", "/admin/capital", "/admin/assets"];
 const BALANCE_SHEET = "/admin/reports/balance-sheet";
