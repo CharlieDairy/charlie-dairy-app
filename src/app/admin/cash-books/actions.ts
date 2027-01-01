@@ -30,9 +30,8 @@ function readEntry(formData: FormData) {
 const at = (day: Date, clock: Date) =>
   new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), clock.getUTCHours(), clock.getUTCMinutes()));
 
-function refresh(bookId: string) {
-  revalidatePath("/admin/cash-books");
-  revalidatePath(`/admin/cash-books/${bookId}`);
+function refresh() {
+  revalidatePath("/admin/reports/cash-register");
 }
 
 export async function addCashBookEntry(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -44,7 +43,7 @@ export async function addCashBookEntry(_prev: FormState, formData: FormData): Pr
     // farm time, so the entry sits in the order it was made
     const clock = new Date(Date.now() + 5 * 3_600_000);
     await prisma.cashBookEntry.create({ data: { ...data, bookId, date: at(day, clock), seq: (last._max.seq ?? 0) + 1, enteredBy: user.name } });
-    refresh(bookId);
+    refresh();
     return { success: true, message: "Entry added." };
   });
 }
@@ -56,8 +55,10 @@ export async function updateCashBookEntry(_prev: FormState, formData: FormData):
     const { day, ...data } = readEntry(formData);
     const existing = await prisma.cashBookEntry.findUnique({ where: { id } });
     if (!existing) return gone;
-    await prisma.cashBookEntry.update({ where: { id }, data: { ...data, date: at(day, existing.date) } });
-    refresh(existing.bookId);
+    const typed = /^([01]\d|2[0-3]):([0-5]\d)/.exec(optText(formData, "time", "Time", { max: 8 }) ?? "");
+    const clock = typed ? new Date(Date.UTC(2000, 0, 1, Number(typed[1]), Number(typed[2]))) : existing.date;
+    await prisma.cashBookEntry.update({ where: { id }, data: { ...data, date: at(day, clock) } });
+    refresh();
     return { success: true, message: "Entry saved." };
   });
 }
@@ -69,7 +70,20 @@ export async function deleteCashBookEntry(_prev: FormState, formData: FormData):
     const existing = await prisma.cashBookEntry.findUnique({ where: { id } });
     if (!existing) return gone;
     await prisma.cashBookEntry.delete({ where: { id } });
-    refresh(existing.bookId);
+    refresh();
     return { success: true, message: "Entry deleted." };
+  });
+}
+
+export async function deleteCashBookEntries(_prev: FormState, formData: FormData): Promise<FormState> {
+  return runAction(async () => {
+    await requireAccess({ admin: true });
+    const ids = formData.getAll("entryIds").filter((v): v is string => typeof v === "string" && v !== "");
+    const rows = await prisma.cashBookEntry.findMany({ where: { id: { in: ids } }, select: { id: true } });
+    if (rows.length === 0) return { success: false, message: "Select at least one entry." };
+    // one at a time, so that every deletion is written to the change history
+    for (const r of rows) await prisma.cashBookEntry.delete({ where: { id: r.id } });
+    refresh();
+    return { success: true, message: `${rows.length} deleted.` };
   });
 }

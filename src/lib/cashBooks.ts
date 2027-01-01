@@ -94,3 +94,6 @@ export function inBalanceOrder<T extends { date: Date; amountIn: number; amountO
   }
   return out;
 }
+
+/** These two copies are the same books as Petty cash and Bank in the Cash Book, so they are not listed a second time. */
+export const IN_THE_CASH_REGISTER = ["Charlie - daily petty cash", "Meezan Bank Account"];

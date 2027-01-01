@@ -8,6 +8,13 @@ import { deleteConfirm } from "@/lib/deleteConfirm";
 import CashForm from "@/app/entry/cash/CashForm";
 import { updateCashEntry, deleteCashEntry, deleteCashEntries, type FormState, type BulkDeleteState } from "@/app/entry/cash/actions";
 import { useKeptForm } from "@/components/useKeptForm";
+import AddEntryForm from "@/app/admin/cash-books/[id]/AddEntryForm";
+import { updateCashBookEntry, deleteCashBookEntry, deleteCashBookEntries } from "@/app/admin/cash-books/actions";
+
+/** One of the other cash books: same screen, but its entries are kept apart from the accounts. */
+export type OtherBook = { id: string; today: string; projects: string[] };
+
+const modeLabel = (mode: string) => (mode === "BANK" ? "Bank" : mode === "CASH" ? "Cash" : mode || "—");
 
 export type CashRow = {
   id: string;
@@ -16,7 +23,7 @@ export type CashRow = {
   time: string | null; // HH:MM:SS, farm time
   category: string;
   party: string | null;
-  mode: "CASH" | "BANK";
+  mode: string;
   remark: string | null;
   projectLand: string | null;
   amountIn: number;
@@ -76,14 +83,15 @@ const IconEdit = <Ic><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2
 const IconTrash = <Ic><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" /></Ic>;
 const IconSearch = <Ic size={18}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></Ic>;
 
-function EditRow({ entry, categories, colSpan, onDone, isAdmin }: {
+function EditRow({ entry, categories, colSpan, onDone, isAdmin, book }: {
   isAdmin: boolean;
+  book?: OtherBook;
   entry: CashRow;
   categories: string[];
   colSpan: number;
   onDone: () => void;
 }) {
-  const [state, formAction, isPending] = useKeptForm<FormState>(updateCashEntry, undefined);
+  const [state, formAction, isPending] = useKeptForm<FormState>(book ? updateCashBookEntry : updateCashEntry, undefined);
   const direction = entry.amountIn > 0 ? "IN" : "OUT";
   const amount = entry.amountIn > 0 ? entry.amountIn : entry.amountOut;
 
@@ -115,24 +123,31 @@ function EditRow({ entry, categories, colSpan, onDone, isAdmin }: {
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Amount</label>
-            <input name="amount" type="number" step="1" min="0" defaultValue={amount} required className={`${field} w-28`} />
+            <input name="amount" type="number" step={book ? "0.01" : "1"} min="0" defaultValue={amount} required className={`${field} w-28`} />
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Mode</label>
             <select name="mode" defaultValue={entry.mode} className={field}>
-              <option value="CASH">Cash</option>
-              <option value="BANK">Bank</option>
+              {(book ? [...new Set([entry.mode, "Cash", "Online"])] : ["CASH", "BANK"]).map((m) => (
+                <option key={m} value={m}>{modeLabel(m)}</option>
+              ))}
             </select>
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Category</label>
-            <input name="category" list="cash-edit-categories" defaultValue={entry.category} required className={field} />
+            <input name="category" list="cash-edit-categories" defaultValue={entry.category} required={!book} className={field} />
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Party</label>
             <input name="party" list="cash-edit-parties" defaultValue={entry.party ?? ""} className={field} />
           </div>
-          {isAdmin && (
+          {book && book.projects.length > 0 && (
+            <div className="flex flex-col gap-0.5">
+              <label className="text-xs text-neutral-500">Project or land</label>
+              <input name="project" defaultValue={entry.projectLand ?? ""} className={field} />
+            </div>
+          )}
+          {isAdmin && !book && (
             <div className="flex flex-col gap-0.5">
               <label className="text-xs text-neutral-500">Counted in books as</label>
               <select name="accountClass" defaultValue={entry.manualClass ?? ""} className={field}>
@@ -169,6 +184,7 @@ export default function CashRegisterTable({
   isAdmin = false,
   deleteNeedsApproval = false,
   summary,
+  book,
 }: {
   entries: CashRow[];
   categories: string[];
@@ -179,10 +195,11 @@ export default function CashRegisterTable({
   deleteNeedsApproval?: boolean;
   /** The Opening Balance / Cash In / Cash Out / Net Balance boxes, rendered by the server. */
   summary: ReactNode;
+  book?: OtherBook;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pickedIds, setSelected] = useState<Set<string>>(new Set());
-  const [bulkState, bulkAction, isBulkPending] = useActionState<BulkDeleteState, FormData>(deleteCashEntries, undefined);
+  const [bulkState, bulkAction, isBulkPending] = useActionState<BulkDeleteState, FormData>(book ? deleteCashBookEntries : deleteCashEntries, undefined);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<"ALL" | "IN" | "OUT">("ALL");
   const [page, setPage] = useState(0);
@@ -268,7 +285,9 @@ export default function CashRegisterTable({
           </button>
         </div>
       </div>
-      {open && <CashForm key={open} categories={categories} vendorNames={vendorNames} customerNames={customerNames} direction={open} />}
+      {open && (book
+        ? <AddEntryForm key={open} bookId={book.id} direction={open} today={book.today} categories={categories} projects={book.projects} />
+        : <CashForm key={open} categories={categories} vendorNames={vendorNames} customerNames={customerNames} direction={open} />)}
 
       {summary}
 
@@ -361,7 +380,7 @@ export default function CashRegisterTable({
             <tbody>
               {shown.map((e) =>
                 editingId === e.id ? (
-                  <EditRow key={e.id} entry={e} isAdmin={isAdmin} categories={categories} colSpan={colSpan} onDone={() => setEditingId(null)} />
+                  <EditRow key={e.id} entry={e} book={book} isAdmin={isAdmin} categories={categories} colSpan={colSpan} onDone={() => setEditingId(null)} />
                 ) : (
                   <tr key={e.id} className="border-t border-neutral-100 align-top hover:bg-neutral-50/60">
                     {isAdmin && (
@@ -374,7 +393,7 @@ export default function CashRegisterTable({
                       <div className="text-xs text-neutral-500">{prettyClock(e.time) || "—"}</div>
                     </td>
                     <td className="px-3 py-3">
-                      <div className="text-neutral-900">{e.category}</div>
+                      <div className="text-neutral-900">{e.category || "—"}</div>
                       <div className={`text-[11px] ${e.cls === "REVIEW" ? "text-amber-700 font-semibold" : "text-neutral-400"}`}>{e.clsLabel}{e.manualClass ? " · set by Admin" : ""}</div>
                     </td>
                     <td className="px-3 py-3 min-w-[220px] max-w-[420px]">
@@ -383,7 +402,7 @@ export default function CashRegisterTable({
                     </td>
                     <td className="px-3 py-3">{e.party ?? "—"}</td>
                     <td className="px-3 py-3">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${e.mode === "BANK" ? "bg-blue-50 text-blue-700" : "bg-neutral-100 text-neutral-600"}`}>{e.mode === "BANK" ? "Bank" : "Cash"}</span>
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${e.mode === "BANK" ? "bg-blue-50 text-blue-700" : "bg-neutral-100 text-neutral-600"}`}>{modeLabel(e.mode)}</span>
                     </td>
                     <td className="px-3 py-3 text-right font-medium text-green-700 whitespace-nowrap">{e.amountIn ? formatRs(e.amountIn) : ""}</td>
                     <td className="px-3 py-3 text-right font-medium text-red-600 whitespace-nowrap">{e.amountOut ? formatRs(e.amountOut) : ""}</td>
@@ -404,9 +423,9 @@ export default function CashRegisterTable({
                           {IconEdit}
                         </button>
                         <DeleteRowButton
-                          action={deleteCashEntry}
+                          action={book ? deleteCashBookEntry : deleteCashEntry}
                           hiddenFields={{ id: e.id }}
-                          confirmMessage={deleteConfirm(deleteNeedsApproval, `cash entry #${e.entryNo} (${e.category})`)}
+                          confirmMessage={deleteConfirm(deleteNeedsApproval, `cash entry #${e.entryNo}${e.category ? ` (${e.category})` : ""}`)}
                           icon={IconTrash}
                         />
                       </div>}
