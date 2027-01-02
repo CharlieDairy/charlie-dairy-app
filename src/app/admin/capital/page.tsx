@@ -6,8 +6,9 @@ import { getCapitalRows, getPartnerLoans } from "@/lib/reports/partnerCapital";
 import CapitalLedgerTable from "./CapitalLedgerTable";
 import PartnerSummary from "./PartnerSummary";
 import PartnerLoans from "./PartnerLoans";
+import ShareValuation from "./ShareValuation";
 import PrintButton from "@/app/admin/reports/milk-sales/PrintButton";
-import { summariseByPartner } from "@/lib/partnerCapital";
+import { isVentureTransfer, summariseByPartner } from "@/lib/partnerCapital";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 
 export default async function CapitalAdminPage({
@@ -28,8 +29,11 @@ export default async function CapitalAdminPage({
   const ventures = [...new Set(all.map((e) => e.venture).filter((v): v is string => !!v))].sort();
   const partners = [...new Set(all.map((e) => e.partner))].sort();
 
-  const totalCredit = entries.reduce((n, e) => n + e.credit, 0);
-  const totalDebit = entries.reduce((n, e) => n + e.debit, 0);
+  // moving capital between ventures is neither money in nor money out
+  const money = entries.filter((e) => !isVentureTransfer(e.description));
+  const totalCredit = money.reduce((n, e) => n + e.credit, 0);
+  const totalDebit = money.reduce((n, e) => n + e.debit, 0);
+  const net = entries.reduce((n, e) => n + e.credit - e.debit, 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,6 +65,8 @@ export default async function CapitalAdminPage({
         <p className="text-xs text-neutral-500 print:hidden">Press a partner&apos;s name to see their entries.</p>
       </div>
 
+      <ShareValuation rows={all} />
+
       <PartnerLoans loans={loans} />
 
       <div id="entries" className="flex flex-col gap-6 print:hidden">
@@ -77,7 +83,7 @@ export default async function CapitalAdminPage({
         <StatCard label="Entries" value={entries.length.toLocaleString()} />
         <StatCard label="Total Credit (in)" value={formatRs(totalCredit)} />
         <StatCard label="Total Debit (out)" value={formatRs(totalDebit)} />
-        <StatCard label={`Capital Ledger Total${ventureFilter ? ` — ${ventureFilter}` : ""}`} value={formatRs(totalCredit - totalDebit)} />
+        <StatCard label={`Capital Ledger Total${ventureFilter ? ` — ${ventureFilter}` : ""}`} value={formatRs(net)} />
       </div>
 
       <div className="bg-white border border-neutral-200 rounded-lg p-4 flex flex-col gap-3">

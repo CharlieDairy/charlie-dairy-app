@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capitalFromCash, loansFrom, owedByLender, partnerName, summariseByPartner, ventureGroup, PARTNER_NOT_NAMED } from "./partnerCapital";
+import { capitalFromCash, loansFrom, owedByLender, partnerName, revalue, summariseByPartner, ventureGroup, PARTNER_NOT_NAMED } from "./partnerCapital";
 import { classifyCash, isPartnerMoney } from "./accounting/cashClass";
 import { LOAN_IN_CATEGORY, LOAN_OUT_CATEGORY } from "./money";
 
@@ -46,6 +46,32 @@ test("what is owed to a lender is what was lent less what was paid back", () => 
   const loans = loansFrom([loan("2026-12-01", LOAN_OUT_CATEGORY, 0, 400), loan("2026-11-01", LOAN_IN_CATEGORY, 1000, 0)], KNOWN);
   assert.deepEqual(loans.map((l) => [l.lent, l.repaid]), [[1000, 0], [0, 400]]);
   assert.deepEqual(owedByLender(loans), [{ lender: "Abid", owed: 600 }]);
+});
+
+const entry = (partner: string, venture: string, credit: number, debit = 0, description = "", date = "2022-01-01") => ({
+  id: partner + venture + credit + debit + date, date: new Date(`${date}T00:00:00Z`), partner, description, venture, credit, debit, cashEntryNo: null,
+});
+
+test("a partner outside the Dairy gets none of the new value; that share is divided equally among the others", () => {
+  const { lines, totals } = revalue(
+    [entry("Abid", "Fattening", 100), entry("Abid", "Dairy", 500), entry("Maaz", "Fattening", 100), entry("Maaz", "Dairy", 100), entry("Hafiz", "Fattening", 200), entry("Maaz", "Dairy", 999, 0, "", "2027-01-01")],
+    new Date("2026-10-08T00:00:00Z"),
+    1000,
+  );
+  assert.deepEqual(lines.map((l) => [l.partner, l.fattening, l.capital, Math.round(l.newValue)]), [["Abid", 100, 600, 700], ["Hafiz", 200, 200, 0], ["Maaz", 100, 200, 300]]);
+  assert.equal(totals.capital, 1000);
+  assert.equal(Math.round(totals.newValue), 1000);
+  assert.equal(lines[1].fatteningShare, 0.5);
+});
+
+test("moving capital between ventures changes the columns but is not money put in or taken back", () => {
+  const sheet = summariseByPartner([
+    entry("Junaid", "Dairy", 500),
+    entry("Junaid", "Fattening", 200, 0, "Venture transfer: Dairy to Fattening"),
+    entry("Junaid", "Dairy", 0, 200, "Venture transfer: Dairy to Fattening"),
+  ]);
+  assert.deepEqual(sheet.totals.byGroup, { Dairy: 300, Fattening: 200 });
+  assert.deepEqual([sheet.totals.putIn, sheet.totals.takenBack, sheet.totals.net], [500, 0, 500]);
 });
 
 test("loan rounds and Phase 3 instalments share a column", () => {

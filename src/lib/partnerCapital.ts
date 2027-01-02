@@ -99,6 +99,9 @@ export type PartnerSummarySheet = {
 
 const noSums = (): Sums => ({ byGroup: {}, putIn: 0, takenBack: 0, net: 0 });
 
+/** An entry that only moves a partner's capital from one venture to another: no money went in or out. */
+export const isVentureTransfer = (description: string): boolean => /^venture transfer/i.test(description.trim());
+
 /** The summary sheet: one line per partner, largest capital first. */
 export function summariseByPartner(rows: CapitalRow[]): PartnerSummarySheet {
   const byPartner = new Map<string, Sums>();
@@ -111,8 +114,10 @@ export function summariseByPartner(rows: CapitalRow[]): PartnerSummarySheet {
     byPartner.set(r.partner, sums);
     for (const s of [sums, totals]) {
       s.byGroup[group] = (s.byGroup[group] ?? 0) + r.credit - r.debit;
-      s.putIn += r.credit;
-      s.takenBack += r.debit;
+      if (!isVentureTransfer(r.description)) {
+        s.putIn += r.credit;
+        s.takenBack += r.debit;
+      }
       s.net += r.credit - r.debit;
     }
   }
@@ -123,5 +128,48 @@ export function summariseByPartner(rows: CapitalRow[]): PartnerSummarySheet {
       .map(([partner, s]) => ({ partner, ...s, share: totals.net ? s.net / totals.net : 0 }))
       .sort((a, b) => b.net - a.net || a.partner.localeCompare(b.partner)),
     totals,
+  };
+}
+
+/** The owner's revaluation: capital paid in up to this day, against what the assets were then valued at. */
+export const VALUATION = { asAt: new Date("2026-10-08T00:00:00.000Z"), newAssetValue: 14_964_000 };
+
+export type ValuationLine = { partner: string; fattening: number; fatteningShare: number; capital: number; oldShare: number; newShare: number; newValue: number };
+
+/**
+ * How the new asset value is shared. The partnership started on the Fattening money; the assets valued now belong to the
+ * partners who went on into the Dairy. A partner who did not has no part of them, and that partner's share of the old
+ * capital is divided equally among those who did.
+ */
+export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number): { lines: ValuationLine[]; totals: Omit<ValuationLine, "partner"> } {
+  const byPartner = new Map<string, { fattening: number; dairy: number; capital: number }>();
+  for (const r of rows) {
+    if (r.date > asAt) continue;
+    const s = byPartner.get(r.partner) ?? { fattening: 0, dairy: 0, capital: 0 };
+    byPartner.set(r.partner, s);
+    const net = r.credit - r.debit;
+    const group = ventureGroup(r.venture);
+    if (group === "Fattening") s.fattening += net;
+    if (group === "Dairy") s.dairy += net;
+    s.capital += net;
+  }
+  const all = [...byPartner];
+  const capital = all.reduce((n, [, s]) => n + s.capital, 0);
+  const fattening = all.reduce((n, [, s]) => n + s.fattening, 0);
+  const inDairy = all.filter(([, s]) => s.dairy > 0.5);
+  const outside = capital - inDairy.reduce((n, [, s]) => n + s.capital, 0);
+  const extra = capital && inDairy.length ? outside / capital / inDairy.length : 0;
+
+  const lines = all
+    .map(([partner, s]) => {
+      const oldShare = capital ? s.capital / capital : 0;
+      const newShare = s.dairy > 0.5 ? oldShare + extra : 0;
+      return { partner, fattening: s.fattening, fatteningShare: fattening ? s.fattening / fattening : 0, capital: s.capital, oldShare, newShare, newValue: newShare * newAssetValue };
+    })
+    .sort((a, b) => a.partner.localeCompare(b.partner));
+  const sum = (key: Exclude<keyof ValuationLine, "partner">) => lines.reduce((n, l) => n + l[key], 0);
+  return {
+    lines,
+    totals: { fattening, fatteningShare: sum("fatteningShare"), capital, oldShare: sum("oldShare"), newShare: sum("newShare"), newValue: sum("newValue") },
   };
 }
