@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { billRemaining } from "@/lib/money";
+import { raiseDueRent } from "@/lib/agriLandData";
 import { seesPartners } from "@/lib/modules";
 import { getPartnerNames } from "@/lib/reports/partnerCapital";
 
@@ -10,6 +11,7 @@ const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 /** The lists the money form offers: customers, employees, feeds, unpaid bills and the rest. */
 export async function loadMoneyOptions(role: string) {
   const since = new Date(new Date(`${farmDateKey()}T00:00:00Z`).getTime() - 45 * DAY_MS);
+  await raiseDueRent();
   const [customers, employees, feeds, bills, deliveries, medicines, vendors, cows, categoryRows] = await Promise.all([
     prisma.customer.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } }),
     prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true, monthlySalary: true }, orderBy: { name: "asc" } }),

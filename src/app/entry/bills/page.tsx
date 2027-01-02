@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getLiveUser } from "@/lib/access";
 import { formatRs, formatDate } from "@/lib/format";
 import { billRemaining } from "@/lib/money";
+import { raiseDueRent } from "@/lib/agriLandData";
 import BillActions from "./BillActions";
 
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
@@ -10,6 +11,7 @@ const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 export default async function BillsPage() {
   const user = await getLiveUser();
   if (!user) return null; // the layout already shows the blocked-account message
+  await raiseDueRent();
 
   const bills = (await prisma.pendingBill.findMany({ include: { payments: { select: { amountOut: true } } }, orderBy: { date: "asc" } }))
     .map((b) => ({ ...b, left: billRemaining(b.amount, b.payments) }));

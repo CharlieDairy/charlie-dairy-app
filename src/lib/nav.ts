@@ -53,6 +53,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/entry/bills", label: "Bills to Pay" },
       { href: "/admin/reports/cash-register", label: "Cash Book" },
+      { href: "/admin/agri-land", label: "Agri Land" },
       { href: "/admin/customers", label: "Customers" },
       { href: "/admin/reports/milk-sales", label: "Milk Sales" },
       { href: "/admin/vendors", label: "Suppliers" },
