@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
 import { toggleCustomerActive } from "../actions";
-import { formatRs } from "@/lib/format";
 import { getCustomerDetail } from "@/lib/reports/milkSalesByCustomer";
 import EditCustomerForm from "./EditCustomerForm";
+import CustomerAccount from "@/app/admin/reports/milk-sales/CustomerAccount";
+import { customerAccount } from "@/lib/reports/customerAccount";
+import { OPENING_DATE } from "@/lib/reports/arAging";
 
 export default async function EditCustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,11 +18,10 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
   const canEdit = seesEverything(user);
   const canToggle = !!user && hasPermission(user, "milk", "EDIT");
 
+  // the whole account, whatever period the reports are showing
   const detail = await getCustomerDetail(customer.name);
-  const totalLitres = detail.sales.reduce((n, s) => n + s.litres, 0);
-  const totalSaleAmount = detail.sales.reduce((n, s) => n + s.amount, 0);
-  const totalPaid = detail.payments.reduce((n, p) => n + p.amount, 0);
-  const outstanding = detail.openingBalance + totalSaleAmount - totalPaid;
+  const account = customerAccount(detail.openingBalance, detail.sales, detail.payments);
+  const others = await prisma.customer.findMany({ where: { active: true }, select: { name: true }, orderBy: { name: "asc" } });
 
   return (
     <div className="flex flex-col gap-6">
@@ -31,21 +32,23 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
         </Link>
       </div>
 
-      <div className="bg-white border border-neutral-200 rounded-lg p-4">
-        <h2 className="font-semibold text-text mb-3">Sales Summary</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-          {detail.openingBalance !== 0 && <div><span className="text-neutral-500">Owed before 1 Sep 2026:</span> {formatRs(detail.openingBalance)}</div>}
-          <div><span className="text-neutral-500">Total Litres:</span> {totalLitres.toLocaleString()} L</div>
-          <div><span className="text-neutral-500">Total Sales:</span> {formatRs(totalSaleAmount)}</div>
-          <div><span className="text-neutral-500">Total Paid:</span> {formatRs(totalPaid)}</div>
-          <div>
-            <span className="text-neutral-500">Outstanding:</span>{" "}
-            <span className={outstanding > 0 ? "text-danger font-medium" : "text-text"}>{formatRs(outstanding)}</span>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-neutral-900">Full ledger</h2>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/admin/reports/cash-register?add=in&for=milk&customer=${encodeURIComponent(customer.name)}`} className="link-btn link-btn-primary">+ Record payment</Link>
+            <Link href={`/admin/reports/milk-sales/invoice?buyer=${encodeURIComponent(customer.name)}`} className="link-btn">Print Statement</Link>
           </div>
         </div>
-        <Link href={`/admin/reports/milk-sales?buyer=${encodeURIComponent(customer.name)}`} className="link-btn mt-3">
-          View full sales & payments ledger →
-        </Link>
+        <CustomerAccount
+          buyer={customer.name}
+          customerNames={others.map((c) => c.name)}
+          account={account}
+          start={OPENING_DATE}
+          canEdit={!!user && hasPermission(user, "milk", "EDIT")}
+          canDelete={!!user && hasPermission(user, "milk", "DELETE")}
+          needsApproval={user?.role !== "ADMIN"}
+        />
       </div>
 
       {canEdit ? (

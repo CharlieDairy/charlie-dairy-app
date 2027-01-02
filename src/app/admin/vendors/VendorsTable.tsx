@@ -42,7 +42,7 @@ export default function VendorsTable({ rows }: { rows: VendorWithSpend[] }) {
           <span className={`flex h-7 w-7 items-center justify-center rounded-full text-white text-xs font-semibold ${avatarColor(r.name)}`}>
             {r.name.charAt(0).toUpperCase()}
           </span>
-          <span className="font-medium">{r.name}</span>
+          <Link href={`/admin/vendors/${r.id}`} title="Open full ledger" className="font-medium text-primary hover:underline">{r.name}</Link>
         </div>
       ),
     },

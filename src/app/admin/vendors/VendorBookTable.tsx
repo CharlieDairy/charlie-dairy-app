@@ -28,7 +28,8 @@ export default function VendorBookTable({ lines, ids }: { lines: BookLine[]; /**
       data={[...lines].reverse()}
       columns={columns}
       rowKey={(l) => l.id}
-      pageSize={50}
+      // a supplier's own page shows the whole ledger at once; the ledger of all suppliers is paged
+      pageSize={ids ? 50 : Math.max(1, lines.length)}
       searchPlaceholder="Search supplier, details, date or #"
       searchFn={(l, q) => [l.supplier, l.details, day(l.date), `#${l.entryNo ?? ""}`, String(l.paid || l.bill)].join(" ").toLowerCase().includes(q.toLowerCase())}
       emptyMessage="No entries."
