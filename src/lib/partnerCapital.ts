@@ -138,7 +138,7 @@ export type ValuationLine = {
   partner: string; fattening: number; fatteningShare: number; capital: number; oldShare: number; newShare: number; newValue: number;
   /**
    * What this partner still has to put in to equal the partner measured against (below zero: already ahead), counting all
-   * capital to date, so it comes down as it is paid. Null for that partner and for one outside the Dairy.
+   * capital to date, so it comes down as it is paid. Zero for that partner; null for one outside the Dairy.
    */
   balanceToGo: number | null;
 };
@@ -175,7 +175,7 @@ export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number, b
     .map(([partner, s]) => {
       const oldShare = capital ? s.capital / capital : 0;
       const newShare = s.dairy > 0.5 ? oldShare + extra : 0;
-      const balanceToGo = target !== undefined && partner !== balanceAgainst && s.dairy > 0.5 ? target - toDate.get(partner)! : null;
+      const balanceToGo = target !== undefined && s.dairy > 0.5 ? target - toDate.get(partner)! : null;
       return { partner, fattening: s.fattening, fatteningShare: fattening ? s.fattening / fattening : 0, capital: s.capital, oldShare, newShare, newValue: newShare * newAssetValue, balanceToGo };
     })
     .sort((a, b) => a.partner.localeCompare(b.partner));

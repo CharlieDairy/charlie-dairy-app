@@ -5,6 +5,8 @@ const CELL = "px-3 py-2 text-center whitespace-nowrap";
 const amount = (n: number) => (Math.round(n) ? Math.round(n).toLocaleString("en-PK") : "—");
 const percent = (n: number) => (n ? `${(n * 100).toFixed(2)}%` : "—");
 
+// nothing left to put in reads as 0; a dash is for a partner the measure does not apply to
+const toGo = (n: number | null) => (n === null ? "—" : (Math.round(n) || 0).toLocaleString("en-PK"));
 const toGoColour = (n: number | null) => (n === null || !Math.round(n) ? "" : n > 0 ? "text-red-600 font-semibold" : "text-green-700 font-semibold");
 
 /** The owner's revaluation table: first split (Fattening), old valuation, balance to go, and each partner's part of the new asset value. */
@@ -12,8 +14,6 @@ export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
   const { lines, totals } = revalue(rows, VALUATION.asAt, VALUATION.newAssetValue, VALUATION.balanceAgainst);
   if (lines.length === 0) return null;
   const asAt = VALUATION.asAt.toISOString().slice(0, 10);
-  // the balance to go counts everything paid to date, not only up to the valuation
-  const targetToDate = rows.reduce((n, r) => (r.partner === VALUATION.balanceAgainst ? n + r.credit - r.debit : n), 0);
 
   return (
     <div className="flex flex-col gap-2">
@@ -43,11 +43,7 @@ export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
                 <td className={CELL}>{percent(l.fatteningShare)}</td>
                 <td className={CELL}>{amount(l.capital)}</td>
                 <td className={CELL}>{percent(l.oldShare)}</td>
-                {l.partner === VALUATION.balanceAgainst ? (
-                  <td className={`${CELL} font-semibold`}>{amount(targetToDate)}</td>
-                ) : (
-                  <td className={`${CELL} ${toGoColour(l.balanceToGo)}`}>{amount(l.balanceToGo ?? 0)}</td>
-                )}
+                <td className={`${CELL} ${toGoColour(l.balanceToGo)}`}>{toGo(l.balanceToGo)}</td>
                 <td className={CELL}>{percent(l.newShare)}</td>
                 <td className={`${CELL} font-semibold`}>{amount(l.newValue)}</td>
               </tr>

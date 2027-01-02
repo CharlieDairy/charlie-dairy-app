@@ -71,7 +71,7 @@ test("balance to go is the named partner's capital less each Dairy partner's", (
     1000,
     "Abid",
   );
-  assert.deepEqual(lines.map((l) => [l.partner, l.balanceToGo]), [["Abid", null], ["Farhan", 150], ["Hafiz", null], ["Maaz", -50]]);
+  assert.deepEqual(lines.map((l) => [l.partner, l.balanceToGo]), [["Abid", 0], ["Farhan", 150], ["Hafiz", null], ["Maaz", -50]]);
   assert.equal(lines[1].capital, 400);
 });
 
