@@ -24,8 +24,9 @@ function Table({ title, head, children }: { title: string; head: string[]; child
 }
 
 /** What each person has been paid, month by month, and every payment with the day it was made. */
-export default async function SalaryLedger() {
+export default async function SalaryLedger({ employeeId }: { employeeId?: string }) {
   const people = await prisma.employee.findMany({
+    where: employeeId ? { id: employeeId } : undefined,
     orderBy: { name: "asc" },
     select: {
       id: true, name: true, active: true, monthlySalary: true,
@@ -67,6 +68,7 @@ export default async function SalaryLedger() {
 
   return (
     <div className="flex flex-col gap-6">
+      {!employeeId && (
       <Table title="Salary summary" head={["Employee", "Monthly salary (Rs)", ...years.map((y) => `Paid in ${y} (Rs)`), "Total paid (Rs)", "Unpaid (Rs)"]}>
         {staff.map((s) => (
           <tr key={s.id} className="border-t border-neutral-100">
@@ -85,6 +87,7 @@ export default async function SalaryLedger() {
           <td className={CELL}>{amount(staff.reduce((n, s) => n + owed(s.id), 0))}</td>
         </tr>
       </Table>
+      )}
 
       <Table title="Salary month by month (the month the salary is for)" head={["Month", ...staff.map((s) => s.name), "Total paid (Rs)"]}>
         {months.map((month) => (
@@ -105,6 +108,7 @@ export default async function SalaryLedger() {
       </Table>
       <p className="-mt-4 text-xs text-neutral-500">Unpaid amounts are counted from {formatMonth(SALARY_DUES_FROM)}, at today&apos;s monthly salary.</p>
 
+      {!employeeId && (
       <Table title={`Salary ledger: when salaries were paid (${payments.length} payments)`} head={["Date paid", "Employee", "For month", "Amount (Rs)", "Paid from", "Cash Book", "Details"]}>
         {[...payments].sort((a, b) => b.date.getTime() - a.date.getTime() || a.name.localeCompare(b.name)).map((p) => (
           <tr key={p.id} className="border-t border-neutral-100">
@@ -120,6 +124,7 @@ export default async function SalaryLedger() {
           </tr>
         ))}
       </Table>
+      )}
     </div>
   );
 }

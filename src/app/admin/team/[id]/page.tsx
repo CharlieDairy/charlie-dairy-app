@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatRs, formatDate } from "@/lib/format";
 import RecordActions from "@/components/RecordActions";
+import { salaryOwed } from "@/lib/salaries";
+import { farmDateKey } from "@/lib/reports/dashboardMetrics";
+import SalaryLedger from "../SalaryLedger";
 import { getLiveUser, hasPermission } from "@/lib/access";
 import { deleteConfirm } from "@/lib/deleteConfirm";
 import { updateSalaryPayment, deleteSalaryPayment, updateAttendance, deleteAttendance, updateEmployee, deleteEmployee } from "../recordActions";
@@ -19,13 +22,14 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
   const employee = await prisma.employee.findUnique({
     where: { id },
     include: {
-      salaryPayments: { orderBy: { date: "desc" }, take: 20 },
+      salaryPayments: { orderBy: { date: "desc" } },
       attendanceRecords: { orderBy: { date: "desc" }, take: 30 },
     },
   });
   if (!employee) notFound();
 
   const totalPaid = employee.salaryPayments.reduce((sum, p) => sum + p.amount, 0);
+  const owed = employee.active ? salaryOwed(employee.monthlySalary ?? 0, [...employee.salaryPayments].reverse(), farmDateKey().slice(0, 7)) : 0;
   const presentDays = employee.attendanceRecords.filter((a) => a.status === "PRESENT").length;
   const absentDays = employee.attendanceRecords.filter((a) => a.status === "ABSENT").length;
 
@@ -80,14 +84,17 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
           <div className="text-lg font-semibold mt-1">{formatDate(employee.joinDate)}</div>
         </div>
         <div className="bg-white border border-neutral-200 rounded-lg p-4">
-          <div className="text-xs uppercase tracking-wide text-neutral-500">Total Paid (recent)</div>
+          <div className="text-xs uppercase tracking-wide text-neutral-500">Total Paid</div>
           <div className="text-lg font-semibold mt-1">{formatRs(totalPaid)}</div>
+          {owed > 0 && <div className="text-sm font-semibold text-red-700">{formatRs(owed)} unpaid</div>}
         </div>
       </div>
 
       {employee.notes && (
         <div className="bg-white border border-neutral-200 rounded-lg p-4 text-sm text-neutral-600">{employee.notes}</div>
       )}
+
+      <SalaryLedger employeeId={employee.id} />
 
       <div className="bg-white border border-neutral-200 rounded-lg p-4">
         <div className="flex items-center justify-between mb-2">

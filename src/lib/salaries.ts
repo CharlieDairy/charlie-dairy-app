@@ -20,6 +20,12 @@ export function monthsBetween(from: string, to: string): string[] {
   return months;
 }
 
+/** Salary still unpaid for the months before `thisMonth` (this month's is not owed until it ends). */
+export function salaryOwed(salary: number, payments: SalaryPaid[], thisMonth: string): number {
+  if (salary <= 0) return 0;
+  return [...salaryPaidByMonth(salary, payments, thisMonth)].reduce((n, [month, paid]) => (month < thisMonth ? n + Math.max(0, salary - paid) : n), 0);
+}
+
 /**
  * How much of each month's salary is paid, from SALARY_DUES_FROM to `until`. A payment goes to the month it is for;
  * what is more than that month's salary ("Nov 60k and 15k of Oct") goes to the earliest month still short.

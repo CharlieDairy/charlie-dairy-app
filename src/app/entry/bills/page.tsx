@@ -6,11 +6,12 @@ import { formatRs, formatDate, formatMonth } from "@/lib/format";
 import { billRemaining } from "@/lib/money";
 import { AGRI_RENT, rentSchedule, rentBillId, rentMonths } from "@/lib/agriLand";
 import { raiseDueRent } from "@/lib/agriLandData";
-import { byMonth, commitments, type Commitment } from "@/lib/commitments";
+import { byMonth, commitments, monthSummary, type Commitment, type Totals } from "@/lib/commitments";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { getPartnerLoans } from "@/lib/reports/partnerCapital";
 import { owedByLender } from "@/lib/partnerCapital";
 import BillActions from "./BillActions";
+import MonthPicker from "./MonthPicker";
 
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 const CELL = "px-3 py-2 text-center";
@@ -50,7 +51,19 @@ function Lines({ lines, showMonth }: { lines: Commitment[]; showMonth?: boolean 
   );
 }
 
-export default async function BillsPage() {
+function SummaryRow({ label, totals, strong }: { label: string; totals: Totals; strong?: boolean }) {
+  return (
+    <tr className={strong ? "border-t-2 border-neutral-300 bg-green-50 font-semibold" : "border-t border-neutral-100"}>
+      <td className={CELL}>{label}</td>
+      <td className={CELL}>{amount(totals.committed)}</td>
+      <td className={CELL}>{amount(totals.paid)}</td>
+      <td className={`${CELL} font-semibold`}>{amount(totals.left)}</td>
+    </tr>
+  );
+}
+
+export default async function BillsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  const asked = (await searchParams).month;
   const user = await getLiveUser();
   if (!user) return null; // the layout already shows the blocked-account message
   await raiseDueRent();
@@ -76,22 +89,33 @@ export default async function BillsPage() {
     bills: otherBills,
     today,
   });
-  const current = lines.filter((l) => l.month === thisMonth);
-  const earlier = lines.filter((l) => l.month < thisMonth && l.left > 0);
+  const options = [
+    ...[...new Set([...lines.map((l) => l.month), thisMonth])].sort().map((m) => ({ value: m, label: formatMonth(m) })),
+    { value: "all", label: "All months" },
+  ];
+  const selected = options.some((o) => o.value === asked) ? asked! : thisMonth;
+  const oneMonth = selected !== "all";
+  const title = oneMonth ? formatMonth(selected) : "All months";
+  const summary = monthSummary(lines, selected);
+  const chosen = lines.filter((l) => l.month === selected);
+  const earlier = oneMonth ? lines.filter((l) => l.month < selected && l.left > 0) : [];
   const months = byMonth(lines, thisMonth);
+
+  // partner loans have no month: what is still owed is the same whichever month is chosen
   const loans = owedByLender(loanRows).filter((l) => l.owed > 0);
-  const loanTotal = loans.reduce((n, l) => n + l.owed, 0);
+  const owing = new Set(loans.map((l) => l.lender));
+  const lent = loanRows.filter((r) => owing.has(r.lender));
+  const loanTotals: Totals = { committed: lent.reduce((n, r) => n + r.lent, 0), paid: lent.reduce((n, r) => n + r.repaid, 0), left: loans.reduce((n, l) => n + l.owed, 0) };
+  const loanTotal = loanTotals.left;
+  const everything: Totals = {
+    committed: summary.total.committed + summary.earlier + loanTotals.committed,
+    paid: summary.total.paid + loanTotals.paid,
+    left: summary.total.left + summary.earlier + loanTotals.left,
+  };
 
   const withLeft = all.map((b) => ({ ...b, left: billRemaining(b.amount, b.payments) }));
   const unpaid = withLeft.filter((b) => b.left > 0 && !rentIds.has(b.id));
   const paid = withLeft.filter((b) => b.left === 0).reverse().slice(0, 20);
-
-  const cards: [string, number][] = [
-    [`${formatMonth(thisMonth)} still to pay`, sum(current)],
-    ["Unpaid from earlier months", sum(earlier)],
-    ["Total of both", sum(current) + sum(earlier)],
-    ...(partners ? [["Partner loans to repay", loanTotal] as [string, number]] : []),
-  ];
 
   return (
     <div className="flex flex-col gap-6 max-w-5xl">
@@ -106,24 +130,34 @@ export default async function BillsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {cards.map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-neutral-200 bg-white p-3 text-center">
-            <div className="text-xs text-neutral-500">{label}</div>
-            <div className="mt-1 text-lg font-semibold text-neutral-900">{formatRs(value)}</div>
-          </div>
-        ))}
+      <div className="flex flex-col gap-2">
+        <h2 className="text-center font-semibold text-neutral-900">Summary: {title}</h2>
+        <MonthPicker options={options} selected={selected} />
+        <Table head={["Commitment", "To pay (Rs)", "Paid (Rs)", "Balance (Rs)"]}>
+          {salaries && <SummaryRow label="Salaries" totals={summary.salary} />}
+          <SummaryRow label="Land rent" totals={summary.rent} />
+          <SummaryRow label="Other bills" totals={summary.bills} />
+          <SummaryRow label={oneMonth ? `${title} total` : "All months total"} totals={summary.total} strong />
+          {summary.earlier > 0 && <SummaryRow label="Unpaid from earlier months" totals={{ committed: summary.earlier, paid: 0, left: summary.earlier }} />}
+          {loanTotal > 0 && <SummaryRow label="Partner loans (no repayment date)" totals={loanTotals} />}
+          {(summary.earlier > 0 || loanTotal > 0) && <SummaryRow label="Total outstanding" totals={everything} strong />}
+        </Table>
+        <p className="text-center text-xs text-neutral-500">
+          Paid is what has been paid towards these amounts in the Cash Book, on whatever date.
+          {salaries && " A month's salary falls due at the end of that month."}
+        </p>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h2 className="font-semibold text-neutral-900">To pay this month: {formatMonth(thisMonth)}</h2>
-        {current.length ? <Lines lines={current} /> : <p className="text-sm text-neutral-600">Nothing is committed for this month.</p>}
-        {salaries && <p className="text-xs text-neutral-500">A month&apos;s salary falls due at the end of that month.</p>}
-      </div>
+      {oneMonth && (
+        <div className="flex flex-col gap-2">
+          <h2 className="font-semibold text-neutral-900">Details: {title}</h2>
+          {chosen.length ? <Lines lines={chosen} /> : <p className="text-sm text-neutral-600">Nothing is committed for this month.</p>}
+        </div>
+      )}
 
       {earlier.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="font-semibold text-neutral-900">Unpaid from earlier months</h2>
+          <h2 className="font-semibold text-neutral-900">Unpaid from before {title}</h2>
           <Lines lines={earlier} showMonth />
         </div>
       )}
@@ -149,8 +183,8 @@ export default async function BillsPage() {
         <h2 className="font-semibold text-neutral-900">Commitments month by month</h2>
         <Table head={["Month", ...(salaries ? ["Salaries (Rs)"] : []), "Land rent (Rs)", "Other bills (Rs)", "To pay (Rs)", "Paid from Cash Book (Rs)", "Balance (Rs)"]}>
           {months.map((m) => (
-            <tr key={m.month} className={`border-t border-neutral-100 ${m.month === thisMonth ? "bg-green-50" : ""}`}>
-              <td className={`${CELL} whitespace-nowrap`}>{formatMonth(m.month)}</td>
+            <tr key={m.month} className={`border-t border-neutral-100 ${m.month === selected ? "bg-green-50" : ""}`}>
+              <td className={`${CELL} whitespace-nowrap`}><Link href={`/entry/bills?month=${m.month}`} className="text-primary underline">{formatMonth(m.month)}</Link></td>
               {salaries && <td className={CELL}>{amount(m.salary)}</td>}
               <td className={CELL}>{amount(m.rent)}</td>
               <td className={CELL}>{amount(m.bills)}</td>

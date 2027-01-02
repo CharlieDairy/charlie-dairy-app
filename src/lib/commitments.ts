@@ -46,6 +46,26 @@ export type MonthTotal = { month: string; salary: number; rent: number; bills: n
 
 const KEY = { Salary: "salary", "Land rent": "rent", Bill: "bills" } as const;
 
+export type Totals = { committed: number; paid: number; left: number };
+
+const totals = (lines: Commitment[]): Totals =>
+  lines.reduce((t, l) => ({ committed: t.committed + l.committed, paid: t.paid + l.paid, left: t.left + l.left }), { committed: 0, paid: 0, left: 0 });
+
+/**
+ * One month's position (or every month's, with "all"): to pay, paid and balance for each kind, their total, and what
+ * is still unpaid from the months before it.
+ */
+export function monthSummary(lines: Commitment[], month: string) {
+  const chosen = month === "all" ? lines : lines.filter((l) => l.month === month);
+  return {
+    salary: totals(chosen.filter((l) => l.kind === "Salary")),
+    rent: totals(chosen.filter((l) => l.kind === "Land rent")),
+    bills: totals(chosen.filter((l) => l.kind === "Bill")),
+    total: totals(chosen),
+    earlier: month === "all" ? 0 : totals(lines.filter((l) => l.month < month)).left,
+  };
+}
+
 /** One row a month, starting at the oldest month that still has something to pay, or this month. */
 export function byMonth(lines: Commitment[], thisMonth: string): MonthTotal[] {
   const first = lines.reduce((m, l) => (l.left > 0 && l.month < m ? l.month : m), thisMonth);

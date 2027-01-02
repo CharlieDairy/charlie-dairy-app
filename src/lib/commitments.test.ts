@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byMonth, commitments } from "./commitments";
+import { byMonth, commitments, monthSummary } from "./commitments";
 import { rentSchedule } from "./agriLand";
 import { salaryPaidByMonth } from "./salaries";
 
@@ -31,4 +31,10 @@ test("lines and months: salaries, rent and bills, with a Cash Book link only for
   const months = byMonth(lines, "2027-01");
   assert.equal(months[0].month, "2026-10");
   assert.deepEqual(months.find((m) => m.month === "2027-01"), { month: "2027-01", salary: 60_000, rent: 56_000, bills: 5_000, committed: 121_000, paid: 5_000, left: 116_000 });
+  const january2027 = monthSummary(lines, "2027-01");
+  assert.deepEqual(january2027.total, { committed: 121_000, paid: 5_000, left: 116_000 });
+  assert.deepEqual(january2027.rent, { committed: 56_000, paid: 0, left: 56_000 });
+  assert.equal(january2027.earlier, 180_000); // October to December salaries
+  assert.equal(monthSummary(lines, "all").earlier, 0);
+  assert.equal(monthSummary(lines, "all").total.left, lines.reduce((n, l) => n + l.left, 0));
 });
