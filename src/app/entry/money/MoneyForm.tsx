@@ -163,7 +163,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                   </>
                 )}
                 {picked && !picked.rate && <p className="text-xs text-neutral-500">This delivery has no price yet: it takes it from the amount below.</p>}
-                <Field id="party" label={later ? "Supplier" : "Supplier (optional)"}><input id="party" name="party" list="supplier-options" required={later} className={BOX} /></Field>
+                <Field id="party" label={later ? "Supplier" : "Supplier (optional)"}><input id="party" name="party" list="supplier-options" required={later} defaultValue={asked?.party ?? ""} className={BOX} /></Field>
               </>
             )}
 
@@ -207,7 +207,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                     <Field id="medicineQty" label="Quantity (if added)"><input id="medicineQty" name="medicineQty" type="number" step="0.01" min="0" className={BOX} /></Field>
                   </div>
                 )}
-                <Field id="party" label={later ? "Who is owed?" : "Paid to (optional)"}><input id="party" name="party" list="supplier-options" required={later} className={BOX} /></Field>
+                <Field id="party" label={later ? "Who is owed?" : "Paid to (optional)"}><input id="party" name="party" list="supplier-options" required={later} defaultValue={asked?.party ?? ""} className={BOX} /></Field>
               </>
             )}
 
@@ -219,7 +219,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                   </select>
                 </Field>
                 <Field id="description" label="What was it for?"><input id="description" name="description" required className={BOX} /></Field>
-                <Field id="party" label={later ? "Who is owed?" : "Paid to (optional)"}><input id="party" name="party" list="supplier-options" required={later} className={BOX} /></Field>
+                <Field id="party" label={later ? "Who is owed?" : "Paid to (optional)"}><input id="party" name="party" list="supplier-options" required={later} defaultValue={asked?.party ?? ""} className={BOX} /></Field>
               </>
             )}
 

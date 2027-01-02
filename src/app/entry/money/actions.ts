@@ -1,5 +1,6 @@
 "use server";
 
+import { payeeFor } from "@/lib/reports/vendorLedger";
 import { formatDate } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -116,7 +117,7 @@ async function assertBillNotJustSaved(data: { date: Date; category: string; supp
 
 /** A cost: paid now it goes into the Cash Register, bought on credit it becomes a bill to pay. */
 async function spend(user: LiveUser, formData: FormData, date: Date, amount: number, category: string, remark: string | null): Promise<FormState> {
-  const party = optText(formData, "party", "Paid to", { max: 100 });
+  const party = await payeeFor(optText(formData, "party", "Paid to", { max: 100 }), remark, category);
   if (payLater(formData)) {
     if (!party) throw new ValidationError("Say who is owed, so the bill can be paid later.");
     await assertBillNotJustSaved({ date, category, supplier: party, amount });
@@ -175,8 +176,8 @@ async function sellAnimals(user: LiveUser, formData: FormData, date: Date, amoun
 async function buyFeed(user: LiveUser, formData: FormData, date: Date, amount: number): Promise<FormState> {
   await requirePermission("feed", "CREATE");
   const delivery = reqText(formData, "delivery", "Which delivery", { max: 64 });
-  const party = optText(formData, "party", "Supplier", { max: 100 });
   const note = optText(formData, "note", "Note", { max: 300 });
+  const party = await payeeFor(optText(formData, "party", "Supplier", { max: 100 }), note, "Opex Feed");
   const later = payLater(formData);
   if (later && !party) throw new ValidationError("Say who is owed, so the bill can be paid later.");
 

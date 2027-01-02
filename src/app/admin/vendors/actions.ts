@@ -65,6 +65,7 @@ async function updateVendorImpl(formData: FormData): Promise<FormState> {
         where: { party: { equals: existing.name, mode: "insensitive" } },
         data: { party: data.name },
       });
+      await tx.pendingBill.updateMany({ where: { supplier: { equals: existing.name, mode: "insensitive" } }, data: { supplier: data.name } });
     }
   });
 

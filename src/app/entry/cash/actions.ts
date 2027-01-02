@@ -1,5 +1,6 @@
 "use server";
 
+import { payeeFor } from "@/lib/reports/vendorLedger";
 import { prisma } from "@/lib/prisma";
 import { requireAccess, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { reqDate, reqEnum, reqId, reqNum, reqText, optEnum, optText, CASH_MODES, DIRECTIONS } from "@/lib/validate";
@@ -40,7 +41,9 @@ async function submitCashImpl(formData: FormData): Promise<FormState> {
   const category = reqText(formData, "category", "Category", { max: 100 });
   const mode = optEnum(formData, "mode", "Mode", CASH_MODES) ?? "CASH";
   const remark = optText(formData, "remark", "Remark", { max: 500 });
-  const party = optText(formData, "party", "Party", { max: 100 });
+  // a payment is filed under its supplier's ledger, by the name typed or the one the remark gives
+  const typed = optText(formData, "party", "Party", { max: 100 });
+  const party = direction === "OUT" ? await payeeFor(typed, remark, category) : typed;
 
   const amountIn = direction === "IN" ? amount : 0;
   const amountOut = direction === "OUT" ? amount : 0;

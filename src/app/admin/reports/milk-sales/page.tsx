@@ -78,7 +78,7 @@ export default async function MilkSalesPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-semibold text-neutral-900">Milk Sales</h1>
+        <h1 className="text-2xl font-semibold text-neutral-900">Customers / Milk Sale</h1>
         <div className="flex items-center gap-2">
           <Link href="/entry/daily" className="link-btn link-btn-primary">+ Record a sale →</Link>
           <Link href={`/admin/reports/cash-register?add=in&for=milk${params.buyer ? `&customer=${encodeURIComponent(params.buyer)}` : ""}`} className="link-btn link-btn-primary">+ Record payment →</Link>

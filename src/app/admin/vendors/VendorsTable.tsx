@@ -46,21 +46,24 @@ export default function VendorsTable({ rows }: { rows: VendorWithSpend[] }) {
         </div>
       ),
     },
-    { key: "category", header: "Category", sortValue: (r) => r.category ?? "", render: (r) => r.category ?? "—" },
-    { key: "spent", header: "Total Spent", align: "right", sortValue: (r) => r.totalSpent, render: (r) => formatRs(r.totalSpent) },
-    { key: "txns", header: "Transactions", align: "right", sortValue: (r) => r.txnCount, render: (r) => r.txnCount.toString() },
-    { key: "last", header: "Last Payment", sortValue: (r) => r.lastTxnDate?.getTime() ?? 0, render: (r) => fmtDate(r.lastTxnDate) },
+    { key: "category", header: "Category", align: "center", sortValue: (r) => r.category ?? "", render: (r) => r.category ?? "—" },
+    { key: "spent", header: "Paid", align: "center", sortValue: (r) => r.totalSpent, render: (r) => formatRs(r.totalSpent) },
+    { key: "owed", header: "Balance Owed", align: "center", sortValue: (r) => r.owed, render: (r) => <span className={r.owed > 0 ? "font-semibold text-red-700" : ""}>{formatRs(r.owed)}</span> },
+    { key: "txns", header: "Payments", align: "center", sortValue: (r) => r.txnCount, render: (r) => r.txnCount.toString() },
+    { key: "last", header: "Last Payment", align: "center", sortValue: (r) => r.lastTxnDate?.getTime() ?? 0, render: (r) => fmtDate(r.lastTxnDate) },
     {
       key: "status",
       header: "Status",
+      align: "center",
       sortValue: (r) => (r.active ? 1 : 0),
       render: (r) => <Badge tone={r.active ? "success" : "neutral"}>{r.active ? "Active" : "Hidden"}</Badge>,
     },
     {
       key: "actions",
       header: "Actions",
+      align: "center",
       render: (r) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-center gap-1.5">
           <Link href={`/admin/vendors/${r.id}`} title="View ledger" className="p-1.5 rounded border border-neutral-200 text-neutral-500 hover:bg-neutral-100">
             {IconEye}
           </Link>

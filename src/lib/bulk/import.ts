@@ -386,7 +386,8 @@ export async function importCsv(key: BulkTypeKey, csvText: string, enteredBy: st
           where: { date: { gte: new Date(Math.min(...times)), lte: new Date(Math.max(...times)) } },
           select: { date: true, category: true, party: true, mode: true, amountIn: true, amountOut: true },
         });
-        const existingKeys = new Set(existingRows.map((r) => `${r.date.toISOString().slice(0, 10)}|${r.category}|${r.party}|${r.mode}|${r.amountIn}|${r.amountOut}`));
+        // also listed without its name: a file with the name column empty still matches an entry that has since been given one
+        const existingKeys = new Set(existingRows.flatMap((r) => [r.party, null].map((party) => `${r.date.toISOString().slice(0, 10)}|${r.category}|${party}|${r.mode}|${r.amountIn}|${r.amountOut}`)));
         const clashes = parsed.filter((r) => existingKeys.has(`${(r.date as Date).toISOString().slice(0, 10)}|${r.category}|${r.party}|${r.mode}|${r.amountIn}|${r.amountOut}`));
         if (clashes.length > 0) {
           return FAIL(

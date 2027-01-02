@@ -54,9 +54,15 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/entry/bills", label: "Bills to Pay" },
       { href: "/admin/reports/cash-register", label: "Cash Book" },
       { href: "/admin/agri-land", label: "Agri Land" },
-      { href: "/admin/customers", label: "Customers" },
-      { href: "/admin/reports/milk-sales", label: "Milk Sales" },
-      { href: "/admin/vendors", label: "Suppliers" },
+      {
+        href: "/admin/customers",
+        label: "Customers / Milk Sale",
+        tabs: [
+          { href: "/admin/customers", label: "Customers" },
+          { href: "/admin/reports/milk-sales", label: "Milk Sale" },
+        ],
+      },
+      { href: "/admin/vendors", label: "Vendor Ledger" },
       { href: "/admin/team", label: "Employees" },
       { href: "/admin/capital", label: "Partner Capital" },
       { href: "/admin/assets", label: "Assets" },

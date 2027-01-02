@@ -40,7 +40,7 @@ export default async function CustomersPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-semibold text-neutral-900">Customers</h1>
+        <h1 className="text-2xl font-semibold text-neutral-900">Customers / Milk Sale</h1>
         <div className="flex items-center gap-3">
           <Link href="/entry/daily" className="link-btn link-btn-primary">+ Record a Sale</Link>
           {canEdit && <AddCustomerToggle />}
