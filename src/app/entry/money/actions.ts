@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, assertNotBackdated, runAction, type LiveUser } from "@/lib/access";
@@ -21,7 +22,6 @@ export type FormState = { success: boolean; message: string } | undefined;
 const DAY_MS = 86_400_000;
 const PARTNER_ENTRY = "Money from or to a partner is entered by the Admin.";
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-PK")}`;
-const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
 function refresh() {
   for (const p of [
@@ -211,7 +211,7 @@ async function buyFeed(user: LiveUser, formData: FormData, date: Date, amount: n
       select: { date: true },
     });
     if (twin) {
-      throw new ValidationError(`Stock already has ${quantity} ${item.unit} of ${feedType} received on ${dayKey(twin.date)}. If this payment is for it, choose it under "Which delivery". If it is a second delivery, tick the second-delivery box.`);
+      throw new ValidationError(`Stock already has ${quantity} ${item.unit} of ${feedType} received on ${formatDate(twin.date)}. If this payment is for it, choose it under "Which delivery". If it is a second delivery, tick the second-delivery box.`);
     }
   }
   if (later) await assertBillNotJustSaved({ date, category, supplier: party!, amount });
@@ -288,7 +288,7 @@ async function payBill(user: LiveUser, formData: FormData, date: Date, amount: n
   await prisma.cashTransaction.create({
     data: {
       date, category: bill.category, party: bill.supplier, mode: payMode(formData), amountOut: amount, billId: id, ...cashStamp(user),
-      remark: moneyRemark(`Bill of ${dayKey(bill.date)}`, [], [bill.description, note].filter(Boolean).join(" · ") || null),
+      remark: moneyRemark(`Bill of ${formatDate(bill.date)}`, [], [bill.description, note].filter(Boolean).join(" · ") || null),
     },
   });
   refresh();

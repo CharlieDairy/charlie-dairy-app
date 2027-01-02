@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser, seesEverything } from "@/lib/access";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
 import { getAnimalPnl, type Line } from "@/lib/reports/animalPnl";
@@ -98,7 +98,7 @@ export default async function AnimalPnlPage({ searchParams }: { searchParams: Pr
               </p>
             </div>
             <div className="text-sm text-neutral-500 text-right">
-              {isLife ? "Whole life at the farm · " : period === "year" ? "Year to date · " : ""}{result.period.from} to {result.period.to} · {result.daysInHerd} days in the herd
+              {isLife ? "Whole life at the farm · " : period === "year" ? "Year to date · " : ""}{formatDate(result.period.from)} to {formatDate(result.period.to)} · {result.daysInHerd} days in the herd
               <div><Link href={`/admin/cows/${result.cow.id}`} className="link-btn">Open the animal&apos;s profile</Link></div>
             </div>
           </div>
@@ -120,7 +120,7 @@ export default async function AnimalPnlPage({ searchParams }: { searchParams: Pr
             </div>
             <p className="text-xs text-neutral-500 mt-2">
               Herd average per milking day: {result.milk.herdAvgPerMilkingDay.toFixed(1)} L
-              {result.milk.bestDay ? ` · best day ${result.milk.bestDay.litres.toFixed(1)} L on ${result.milk.bestDay.date}` : ""}
+              {result.milk.bestDay ? ` · best day ${result.milk.bestDay.litres.toFixed(1)} L on ${formatDate(result.milk.bestDay.date)}` : ""}
               {result.milk.rate ? ` · valued at Rs ${result.milk.rate.toFixed(0)} per litre, the farm's average selling price in this period` : ""}
             </p>
           </section>
@@ -215,7 +215,7 @@ export default async function AnimalPnlPage({ searchParams }: { searchParams: Pr
                       .sort((a, b) => b.date.localeCompare(a.date))
                       .map((e, i) => (
                         <tr key={i} className="border-t border-neutral-100 align-top">
-                          <td className="px-4 py-2 whitespace-nowrap">{e.date}</td>
+                          <td className="px-4 py-2 whitespace-nowrap">{formatDate(e.date)}</td>
                           <td className="px-4 py-2">{e.category}<div className="text-[11px] text-neutral-400">{e.kind}</div></td>
                           <td className="px-4 py-2">{e.remark}{e.sharedWith > 1 ? <div className="text-[11px] text-amber-700">Names {e.sharedWith} animals, so the amount is split equally.</div> : null}</td>
                           <td className="px-4 py-2 text-right whitespace-nowrap">{formatRs(e.amount)}</td>

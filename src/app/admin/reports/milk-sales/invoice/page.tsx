@@ -1,12 +1,13 @@
+import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { getCustomerDetail } from "@/lib/reports/milkSalesByCustomer";
 import { customerAccount } from "@/lib/reports/customerAccount";
 import PrintButton from "../PrintButton";
 
 function fmtDate(d: Date): string {
-  return new Date(d).toISOString().slice(0, 10);
+  return formatDate(new Date(d));
 }
 
 export default async function CustomerInvoicePage({
@@ -36,7 +37,7 @@ export default async function CustomerInvoicePage({
             <p className="text-sm text-neutral-500">Milk Sales Statement</p>
           </div>
           <div className="text-right text-sm text-neutral-500">
-            <p>Statement date: {new Date().toISOString().slice(0, 10)}</p>
+            <p>Statement date: {formatDate(farmDateKey())}</p>
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, datesAsDMY } from "@/lib/format";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -9,8 +10,8 @@ import { ReviewAllButton, ReviewDayButton } from "./ReviewButtons";
 export const dynamic = "force-dynamic";
 
 const WINDOW = 14;
-const fmtDay = (day: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${day}T00:00:00Z`));
-const fmtTime = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" }).format(d);
+const fmtDay = (day: string) => `${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short" }).format(new Date(`${day}T00:00:00Z`))} ${formatDate(day)}`;
+const fmtTime = formatDateTime;
 
 export default async function FarmManagerActivityPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const user = await getLiveUser();
@@ -91,7 +92,7 @@ export default async function FarmManagerActivityPage({ searchParams }: { search
                     <tr key={l.key} className="border-t border-neutral-100 align-top">
                       <td className="px-4 py-2 min-w-[220px]">{l.label}</td>
                       <td className="px-4 py-2 text-center font-semibold tabular-nums">{l.count}</td>
-                      <td className="px-4 py-2 whitespace-nowrap text-neutral-700">{l.detail ?? ""}</td>
+                      <td className="px-4 py-2 whitespace-nowrap text-neutral-700">{datesAsDMY(l.detail ?? "")}</td>
                       <td className="px-4 py-2"><Link className="link-btn" href={l.href}>Open →</Link></td>
                     </tr>
                   ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useEffect } from "react";
 import { recordTreatment, type FormState } from "@/app/admin/health/actions";
 import { useKeptForm } from "@/components/useKeptForm";
@@ -57,7 +58,7 @@ export default function TreatmentForm({
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="lastDoseDate" className="text-sm font-medium text-neutral-700">Last Dose Date (optional, for a multi-day course)</label>
-        <input id="lastDoseDate" name="lastDoseDate" type="date" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+        <DateInput id="lastDoseDate" name="lastDoseDate" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
         <span className="text-xs text-neutral-400">If this treatment runs over several days, the milk withdrawal period counts from the last dose, not this start date — leave blank for a single dose.</span>
       </div>
       <div className="flex flex-col gap-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useRef, useState } from "react";
 import EventDate from "@/components/EventDate";
 import { useKeptForm } from "@/components/useKeptForm";
@@ -136,7 +137,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                       <optgroup label="Already in stock (do not add again)">
                         {deliveries.map((d) => (
                           <option key={d.id} value={d.id}>
-                            {d.date} · {d.feedType} · {d.quantity.toLocaleString("en-PK")} {feeds.find((f) => f.name === d.feedType)?.unit}{d.rate ? ` · ${rs(d.quantity * d.rate)}` : ""}
+                            {formatDate(d.date)} · {d.feedType} · {d.quantity.toLocaleString("en-PK")} {feeds.find((f) => f.name === d.feedType)?.unit}{d.rate ? ` · ${rs(d.quantity * d.rate)}` : ""}
                           </option>
                         ))}
                       </optgroup>
@@ -227,7 +228,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                 <Field id="billId" label="Which bill?">
                   <select id="billId" name="billId" required defaultValue={startBill?.id ?? ""} onChange={(e) => fill(bills.find((b) => b.id === e.target.value)?.left)} className={`${BOX} bg-white`}>
                     <option value="">Choose…</option>
-                    {bills.map((b) => <option key={b.id} value={b.id}>{b.supplier} · {rs(b.left)} · {b.date}{b.description ? ` · ${b.description}` : ""}</option>)}
+                    {bills.map((b) => <option key={b.id} value={b.id}>{b.supplier} · {rs(b.left)} · {formatDate(b.date)}{b.description ? ` · ${b.description}` : ""}</option>)}
                   </select>
                 </Field>
               ))}

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { getLiveUser } from "@/lib/access";
 import { getOilChanges, getReminderSettings } from "@/lib/reminders/settings";
 import { removeOilChange } from "@/app/entry/reminderActions";
@@ -22,7 +23,7 @@ export default async function ReminderSettingsPage() {
             {oil.map((o) => (
               <li key={o.id} className="flex items-center gap-3">
                 <span className="flex-1">
-                  {o.date} - {o.by}
+                  {formatDate(o.date)} - {o.by}
                 </span>
                 {isAdmin && (
                   <form action={removeOilChange}>

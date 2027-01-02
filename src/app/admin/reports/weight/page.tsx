@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { getWeightOverview, getWeightStatusRows } from "@/lib/reports/weight";
 import StatCard from "@/components/StatCard";
@@ -5,7 +6,7 @@ import TrendStat from "@/components/TrendStat";
 import Badge from "@/components/Badge";
 
 function fmtDate(d: Date | null): string {
-  return d ? new Date(d).toISOString().slice(0, 10) : "—";
+  return formatDate(d ? new Date(d) : null);
 }
 
 const STATUS_BADGE: Record<string, { tone: "success" | "warning" | "danger" | "neutral"; label: string }> = {

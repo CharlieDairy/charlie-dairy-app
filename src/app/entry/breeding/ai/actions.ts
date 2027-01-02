@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
@@ -35,7 +36,7 @@ async function recordInseminationImpl(formData: FormData): Promise<FormState> {
     throw new ValidationError(`Cow ${cow.tag} is marked ${cow.status} and cannot receive new breeding events.`);
   }
   if (cow.lastCalvingDate && date < cow.lastCalvingDate) {
-    throw new ValidationError(`That date is before cow ${cow.tag}'s last calving (${cow.lastCalvingDate.toISOString().slice(0, 10)}).`);
+    throw new ValidationError(`That date is before cow ${cow.tag}'s last calving (${formatDate(cow.lastCalvingDate)}).`);
   }
 
   const sameDay = await prisma.insemination.findFirst({ where: { cowId, date }, select: { id: true } });

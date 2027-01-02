@@ -1,7 +1,7 @@
 import RecordActions from "@/components/RecordActions";
 import StatCard from "@/components/StatCard";
 import { updateMilkSale, deleteMilkSale } from "@/app/entry/milk-sale/actions";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { deleteConfirm } from "@/lib/deleteConfirm";
 import { OPENING_DATE } from "@/lib/reports/arAging";
 import type { customerAccount } from "@/lib/reports/customerAccount";
@@ -31,7 +31,7 @@ export default function CustomerAccount({
   needsApproval: boolean;
 }) {
   const fromTheBeginning = start.getTime() <= OPENING_DATE.getTime() + DAY_MS;
-  const broughtLabel = fromTheBeginning ? "Owed on 31 Aug 2026" : `Brought forward to ${day(start)}`;
+  const broughtLabel = fromTheBeginning ? "Owed on 31 Aug 2026" : `Brought forward to ${formatDate(start)}`;
   const names = customerNames.includes(buyer) ? customerNames : [buyer, ...customerNames];
   const showActions = canEdit || canDelete;
 
@@ -69,7 +69,7 @@ export default function CustomerAccount({
             </tr>
             {account.lines.map(({ date, balance, sale, payment }) => (
               <tr key={sale?.id ?? payment!.id} className={`border-t border-neutral-100 ${payment ? "bg-green-50" : ""}`}>
-                <td className="px-3 py-2 whitespace-nowrap">{day(date)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{formatDate(date)}</td>
                 {sale ? (
                   <>
                     <td className="px-3 py-2 text-right">{sale.litres.toLocaleString()} L</td>
@@ -91,12 +91,12 @@ export default function CustomerAccount({
                     {sale ? (
                       <RecordActions
                         id={sale.id}
-                        title={`Sale ${day(date)}`}
+                        title={`Sale ${formatDate(date)}`}
                         canEdit={canEdit}
                         canDelete={canDelete}
                         updateAction={updateMilkSale}
                         deleteAction={deleteMilkSale}
-                        deleteConfirm={deleteConfirm(needsApproval, `the sale of ${sale.litres} L on ${day(date)}`)}
+                        deleteConfirm={deleteConfirm(needsApproval, `the sale of ${sale.litres} L on ${formatDate(date)}`)}
                         hidden={{ shift: sale.shift ?? "" }}
                         fields={[
                           { name: "date", label: "Date", type: "date", value: day(date), required: true },
@@ -107,12 +107,12 @@ export default function CustomerAccount({
                     ) : (
                       <RecordActions
                         id={payment!.id}
-                        title={`Payment ${day(date)}`}
+                        title={`Payment ${formatDate(date)}`}
                         canEdit={canEdit}
                         canDelete={canDelete}
                         updateAction={updateCustomerPayment}
                         deleteAction={deleteCustomerPayment}
-                        deleteConfirm={deleteConfirm(needsApproval, `the ${formatRs(payment!.amount)} payment on ${day(date)}`, "Its Cash Register entry is removed too.")}
+                        deleteConfirm={deleteConfirm(needsApproval, `the ${formatRs(payment!.amount)} payment on ${formatDate(date)}`, "Its Cash Register entry is removed too.")}
                         fields={[
                           { name: "date", label: "Date", type: "date", value: day(date), required: true },
                           { name: "amount", label: "Amount", type: "number", step: "1", value: String(payment!.amount), required: true },

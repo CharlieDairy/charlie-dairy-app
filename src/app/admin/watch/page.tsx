@@ -1,3 +1,4 @@
+import { formatDate, datesAsDMY } from "@/lib/format";
 import Link from "next/link";
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -140,7 +141,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
                       <li key={i} className="rounded-lg border border-border bg-neutral-50 p-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{i + 1}</span>
-                          <span className="font-semibold text-text">{p.title}</span>
+                          <span className="font-semibold text-text">{datesAsDMY(p.title)}</span>
                           <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-text-muted ring-1 ring-border">{p.owner}</span>
                           <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-text-muted ring-1 ring-border">{p.when}</span>
                         </div>
@@ -213,9 +214,9 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
               <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-text-muted">{CATEGORY_LABEL[f.category as Category] ?? f.category}</span>
               {f.financeOnly && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">Admin only</span>}
             </div>
-            <h3 className="mt-2 text-base font-semibold text-text">{f.title}</h3>
-            <p className="mt-1 text-sm text-text-muted">{f.detail}</p>
-            {f.suggestion && <p className="mt-2 rounded-lg bg-primary-light px-3 py-2 text-sm text-text"><b>What to do:</b> {f.suggestion}</p>}
+            <h3 className="mt-2 text-base font-semibold text-text">{datesAsDMY(f.title)}</h3>
+            <p className="mt-1 text-sm text-text-muted">{datesAsDMY(f.detail)}</p>
+            {f.suggestion && <p className="mt-2 rounded-lg bg-primary-light px-3 py-2 text-sm text-text"><b>What to do:</b> {datesAsDMY(f.suggestion)}</p>}
             <FixRow finding={f} role={accessKey(user.role, user.fullAccess)} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-text-muted">First seen {ago(f.firstSeen)} · seen in {f.seenCount} check{f.seenCount === 1 ? "" : "s"}</span>
@@ -232,8 +233,8 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
             {handled.map((f) => (
               <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-text">{f.title}</div>
-                  <div className="text-xs text-text-muted">{f.status === "SNOOZED" && f.snoozedUntil ? `Hidden until ${f.snoozedUntil.toISOString().slice(0, 10)}` : "Acknowledged"}{f.acknowledgedBy ? ` by ${f.acknowledgedBy}` : ""}</div>
+                  <div className="text-sm font-medium text-text">{datesAsDMY(f.title)}</div>
+                  <div className="text-xs text-text-muted">{f.status === "SNOOZED" && f.snoozedUntil ? `Hidden until ${formatDate(f.snoozedUntil)}` : "Acknowledged"}{f.acknowledgedBy ? ` by ${f.acknowledgedBy}` : ""}</div>
                 </div>
                 <FindingActions id={f.id} status={f.status} canAct={canAct && (!f.financeOnly || seesFinance)} />
               </div>

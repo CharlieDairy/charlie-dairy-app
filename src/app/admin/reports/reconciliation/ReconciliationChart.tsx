@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import type { ReconciliationRow } from "@/lib/reports/reconciliation";
 
@@ -7,7 +8,7 @@ export default function ReconciliationChart({ rows }: { rows: ReconciliationRow[
   const data = [...rows]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((r) => ({
-      date: r.date.slice(5),
+      date: formatDate(r.date).slice(0, 5),
       "Calf Use": r.calfUseLitres,
       "Farm Use": r.farmUseLitres,
       "Employee Use": r.employeeUseLitres,

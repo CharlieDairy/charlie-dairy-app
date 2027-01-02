@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { animalEventHref } from "@/lib/animalEvents";
 import { notFound } from "next/navigation";
@@ -37,7 +38,7 @@ const HEALTH_BADGE_CLASS: Record<ScoreCategory, string> = {
 };
 
 function fmtDate(d: Date | null | undefined): string {
-  return d ? d.toISOString().slice(0, 10) : "—";
+  return formatDate(d);
 }
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : "");
@@ -431,7 +432,7 @@ export default async function CowProfilePage({
               <tbody>
                 {[...dailyBreakdown].reverse().map((d) => (
                   <tr key={d.date} className="border-t border-neutral-100">
-                    <td className="py-2 px-3">{d.date}</td>
+                    <td className="py-2 px-3">{formatDate(d.date)}</td>
                     <td className="py-2 px-3">{d.morning != null ? d.morning : "—"}</td>
                     <td className="py-2 px-3">{d.afternoon != null ? d.afternoon : "—"}</td>
                     <td className="py-2 px-3">{d.evening != null ? d.evening : "—"}</td>

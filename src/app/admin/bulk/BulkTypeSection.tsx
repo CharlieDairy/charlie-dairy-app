@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useState, useEffect } from "react";
 import { uploadBulkData } from "./actions";
 import type { BulkTypeMeta, ImportResult } from "@/lib/bulk/types";
@@ -35,11 +36,11 @@ export default function BulkTypeSection({ meta }: { meta: BulkTypeMeta }) {
               <>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs text-neutral-500">From</label>
-                  <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="border border-neutral-300 rounded-md px-2 py-1 text-sm" />
+                  <DateInput value={from} onChange={(e) => setFrom(e.target.value)} className="border border-neutral-300 rounded-md px-2 py-1 text-sm" />
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs text-neutral-500">To</label>
-                  <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="border border-neutral-300 rounded-md px-2 py-1 text-sm" />
+                  <DateInput value={to} onChange={(e) => setTo(e.target.value)} className="border border-neutral-300 rounded-md px-2 py-1 text-sm" />
                 </div>
               </>
             )}

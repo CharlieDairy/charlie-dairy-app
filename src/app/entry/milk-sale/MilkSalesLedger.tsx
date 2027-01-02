@@ -1,8 +1,9 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import Link from "next/link";
 import { useState } from "react";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { updateMilkSale, deleteMilkSale, type FormState } from "./actions";
 type CustomerOption = { id: string; name: string; agreedRate: number | null };
@@ -54,7 +55,7 @@ function EditRow({
           <input type="hidden" name="shift" value={sale.shift ?? ""} />
           <div className="flex flex-col gap-1">
             <label className="text-xs text-neutral-500">Date</label>
-            <input name="date" type="date" defaultValue={sale.date} required className="border border-neutral-300 rounded px-2 py-1 text-sm" />
+            <DateInput name="date" defaultValue={sale.date} required className="border border-neutral-300 rounded px-2 py-1 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs text-neutral-500">Customer</label>
@@ -117,7 +118,7 @@ export default function MilkSalesLedger({
               <EditRow key={s.id} sale={s} customers={customers} onCancel={() => setEditingId(null)} colSpan={colCount} />
             ) : (
               <tr key={s.id} className="border-t border-neutral-100">
-                <td className="px-3 py-2">{s.date}</td>
+                <td className="px-3 py-2">{formatDate(s.date)}</td>
                 <td className="px-3 py-2 font-medium">
                   {s.customerId ? (
                     <Link href={`/admin/customers/${s.customerId}`} className="text-primary hover:underline">

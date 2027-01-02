@@ -174,3 +174,8 @@ input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:f
 main h1 { letter-spacing: -0.01em; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+/* Date boxes read DD/MM/YYYY whatever the device is set to: its own text is hidden and ours drawn over it (DateInput). */
+input.dmy { color: transparent; }
+input.dmy::-webkit-datetime-edit { opacity: 0; }
+.dmy-text { position: absolute; inset: 0; width: auto; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap; pointer-events: none; border-color: transparent; background: transparent; }

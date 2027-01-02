@@ -1,9 +1,10 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { deleteConfirm } from "@/lib/deleteConfirm";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import {
   updateFeedTransaction,
   deleteFeedTransaction,
@@ -49,7 +50,7 @@ function EditRow({ line, feedNames, colSpan, onDone, feedType }: {
           <input type="hidden" name="id" value={line.id} />
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Date</label>
-            <input name="date" type="date" defaultValue={line.date} required className={input} />
+            <DateInput name="date" defaultValue={line.date} required className={input} />
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Feed</label>
@@ -177,7 +178,7 @@ export default function FeedLedgerTable({
             onSubmit={(e) => {
               if (
                 !confirm(
-                  `Delete ALL ${lines.length} ${feedType} entries from ${from} to ${to}? This removes them from stock and cost history and can't be undone.`
+                  `Delete ALL ${lines.length} ${feedType} entries from ${formatDate(from)} to ${formatDate(to)}? This removes them from stock and cost history and can't be undone.`
                 )
               ) {
                 e.preventDefault();
@@ -232,10 +233,10 @@ export default function FeedLedgerTable({
                 <tr key={l.id} className="border-t border-neutral-100">
                   {isAdmin && (
                     <td className="px-4 py-2 text-center whitespace-nowrap">
-                      <input type="checkbox" checked={selected.has(l.id)} onChange={() => toggle(l.id)} aria-label={`Select entry ${l.date}`} />
+                      <input type="checkbox" checked={selected.has(l.id)} onChange={() => toggle(l.id)} aria-label={`Select entry ${formatDate(l.date)}`} />
                     </td>
                   )}
-                  <td className="px-4 py-2 text-center whitespace-nowrap">{l.date}</td>
+                  <td className="px-4 py-2 text-center whitespace-nowrap">{formatDate(l.date)}</td>
                   <td className="px-4 py-2 text-center whitespace-nowrap text-green-700">{l.direction === "IN" ? qty(l.quantity) : ""}</td>
                   <td className="px-4 py-2 text-center whitespace-nowrap">{l.direction === "OUT" ? qty(l.quantity) : ""}</td>
                   <td className={`px-4 py-2 text-center whitespace-nowrap font-medium ${l.balance < 0 ? "text-danger" : ""}`}>{qty(l.balance)}</td>
@@ -263,7 +264,7 @@ export default function FeedLedgerTable({
                         <DeleteRowButton
                           action={deleteFeedTransaction}
                           hiddenFields={{ id: l.id }}
-                          confirmMessage={deleteConfirm(deleteNeedsApproval, `this ${l.direction === "IN" ? "inward" : "outward"} entry of ${qty(l.quantity)} ${unit} on ${l.date}`)}
+                          confirmMessage={deleteConfirm(deleteNeedsApproval, `this ${l.direction === "IN" ? "inward" : "outward"} entry of ${qty(l.quantity)} ${unit} on ${formatDate(l.date)}`)}
                           icon={IconTrash}
                         />
                       </div>

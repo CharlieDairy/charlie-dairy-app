@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import DeleteRowButton from "@/components/DeleteRowButton";
@@ -144,6 +145,8 @@ function EditModal({
                       </select>
                     ) : f.type === "textarea" ? (
                       <textarea id={`ed-${f.name}`} name={f.name} defaultValue={String(f.value ?? "")} rows={2} className={input} />
+                    ) : f.type === "date" ? (
+                      <DateInput id={`ed-${f.name}`} name={f.name} min={f.min} defaultValue={String(f.value ?? "")} required={f.required} className={input} />
                     ) : (
                       <input id={`ed-${f.name}`} name={f.name} type={f.type ?? "text"} step={f.step} min={f.min} defaultValue={String(f.value ?? "")} required={f.required} className={input} />
                     )}

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { getHealthOverview, getUpcomingVaccinations, getRecentHealthEvents } from "@/lib/reports/health";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import TrendStat from "@/components/TrendStat";
 import StatCard from "@/components/StatCard";
 import Badge from "@/components/Badge";
 
 function fmtDate(d: Date): string {
-  return new Date(d).toISOString().slice(0, 10);
+  return formatDate(new Date(d));
 }
 
 export default async function HealthDashboardPage() {

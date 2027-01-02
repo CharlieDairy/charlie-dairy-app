@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAccess, runAction } from "@/lib/access";
@@ -29,7 +30,7 @@ export async function reviewDay(_prev: FormState, formData: FormData): Promise<F
     if (!day) return { success: false, message: "That is not a valid day." };
     if (day >= farmDateKey()) return { success: false, message: "Today is not over yet. Review it tomorrow, so later entries are not missed." };
     await markReviewed([day], admin);
-    return { success: true, message: `${day} marked as reviewed.` };
+    return { success: true, message: `${formatDate(day)} marked as reviewed.` };
   });
 }
 

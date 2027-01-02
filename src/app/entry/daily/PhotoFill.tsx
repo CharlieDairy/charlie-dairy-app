@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useRef, useState } from "react";
 import { parseOcrSheet, wordsFromBlocks } from "@/lib/sheetOcr";
 import { buildSheetFill, type SheetContext } from "@/lib/sheetPhoto";
@@ -103,7 +104,7 @@ export default function PhotoFill({ date, ctx, onApply }: { date: string; ctx: S
       if (/^\d{4}-\d{2}-\d{2}$/.test(read.date) && read.date !== sheetDate) {
         setMsg({
           ok: false,
-          text: `The photo is dated ${read.date}, but this sheet is for ${sheetDate}. Nothing was filled. Open ${read.date} and read the photo there.`,
+          text: `The photo is dated ${formatDate(read.date)}, but this sheet is for ${formatDate(sheetDate)}. Nothing was filled. Open ${formatDate(read.date)} and read the photo there.`,
           extra: [],
           link: `/entry/daily?date=${read.date}`,
         });
@@ -136,7 +137,7 @@ export default function PhotoFill({ date, ctx, onApply }: { date: string; ctx: S
         <h2 className="font-semibold text-neutral-900">Fill from a photo</h2>
         <p className="text-sm text-neutral-500">
           Take or choose a photo of a paper sheet like this one, or of a sheet shared from this app. The figures are read on this device (the photo is not sent
-          anywhere) and put in the empty boxes as a draft for {date}. Printed figures read best; handwriting may leave boxes empty. Check them, then press Save.
+          anywhere) and put in the empty boxes as a draft for {formatDate(date)}. Printed figures read best; handwriting may leave boxes empty. Check them, then press Save.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

@@ -1,9 +1,10 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import Link from "next/link";
 import { useState, useEffect, type ReactNode } from "react";
 import { useActionState } from "react";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { updateCapitalEntry, deleteCapitalEntry, deleteCapitalEntries, type FormState, type BulkDeleteState } from "./actions";
 import { useKeptForm } from "@/components/useKeptForm";
@@ -48,7 +49,7 @@ function EditRow({ entry, colSpan, onDone }: { entry: LedgerEntry; colSpan: numb
           <input type="hidden" name="id" value={entry.id} />
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Date</label>
-            <input name="date" type="date" defaultValue={entry.date} required className="border border-neutral-300 rounded px-2 py-1 text-sm" />
+            <DateInput name="date" defaultValue={entry.date} required className="border border-neutral-300 rounded px-2 py-1 text-sm" />
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Partner</label>
@@ -186,7 +187,7 @@ export default function CapitalLedgerTable({
                       )}
                     </td>
                   )}
-                  <td className="px-3 py-2 text-center whitespace-nowrap">{e.date}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap">{formatDate(e.date)}</td>
                   <td className="px-3 py-2 text-center">{e.partner}</td>
                   <td className="px-3 py-2 text-center">{e.description}</td>
                   <td className="px-3 py-2 text-center whitespace-nowrap">{e.credit ? formatRs(e.credit) : "—"}</td>

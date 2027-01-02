@@ -1,22 +1,10 @@
+import { formatDateTime } from "@/lib/format";
 import { getAuditLogPage, getAuditLogFilters } from "@/lib/reports/auditLog";
 import Link from "next/link";
 
 // Farm time (Pakistan), not UTC -- an entry made at 11pm used to show as the
 // previous afternoon.
-function fmtDateTime(d: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  })
-    .format(d)
-    .replace(",", "");
-}
+const fmtDateTime = formatDateTime;
 
 function buildHref(params: Record<string, string | number | undefined>): string {
   const sp = new URLSearchParams();

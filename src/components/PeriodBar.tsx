@@ -1,3 +1,4 @@
+import DateInput from "@/components/DateInput";
 import Link from "next/link";
 import { PERIOD_OPTIONS, type PeriodKey } from "@/lib/periodOptions";
 
@@ -54,9 +55,9 @@ export default function PeriodBar({
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <label className="sr-only" htmlFor="period-from">Period from</label>
-      <input className="min-w-0 flex-1 border border-border rounded-lg p-2 text-xs md:flex-none" id="period-from" type="date" name="from" required defaultValue={from} />
+      <DateInput wrapperClassName="min-w-0 flex-1 md:flex-none" className="border border-border rounded-lg p-2 text-xs" id="period-from" name="from" required defaultValue={from} />
       <label className="sr-only" htmlFor="period-to">Period to</label>
-      <input className="min-w-0 flex-1 border border-border rounded-lg p-2 text-xs md:flex-none" id="period-to" type="date" name="to" required defaultValue={to} />
+      <DateInput wrapperClassName="min-w-0 flex-1 md:flex-none" className="border border-border rounded-lg p-2 text-xs" id="period-to" name="to" required defaultValue={to} />
       <button className="w-full border border-border rounded-lg px-3 py-2 text-xs font-medium hover:bg-primary-light md:w-auto" type="submit">
         Apply period
       </button>

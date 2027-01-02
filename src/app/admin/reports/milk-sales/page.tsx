@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import Card from "@/components/Card";
 import StatCard from "@/components/StatCard";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { getCustomerDetail, getDistinctBuyers } from "@/lib/reports/milkSalesByCustomer";
 import { getActiveWithdrawals } from "@/lib/reports/withdrawal";
 import { periodRange } from "@/lib/reports/herd";
@@ -160,19 +160,19 @@ export default async function MilkSalesPage({
             <tbody>
               {usage.map((u) => (
                 <tr key={u.id} className="border-t border-neutral-100">
-                  <td className="py-1">{fmtDate(u.date)}</td>
+                  <td className="py-1">{formatDate(u.date)}</td>
                   <td className="py-1">{USE_LABEL[u.type] ?? u.type}</td>
                   <td className="py-1 text-right">{u.litres.toLocaleString()} L</td>
                   <td className="py-1 pl-3 text-neutral-500">{u.notes ?? ""}</td>
                   <td className="py-1 text-right">
                     <RecordActions
                       id={u.id}
-                      title={`${USE_LABEL[u.type] ?? u.type} ${fmtDate(u.date)}`}
+                      title={`${USE_LABEL[u.type] ?? u.type} ${formatDate(u.date)}`}
                       canEdit={canEditMilk}
                       canDelete={canDeleteMilk}
                       updateAction={updateMilkUsage}
                       deleteAction={deleteMilkUsage}
-                      deleteConfirm={deleteConfirm(needsApproval, `${u.litres} L of ${USE_LABEL[u.type] ?? u.type} on ${fmtDate(u.date)}`)}
+                      deleteConfirm={deleteConfirm(needsApproval, `${u.litres} L of ${USE_LABEL[u.type] ?? u.type} on ${formatDate(u.date)}`)}
                       fields={[
                         { name: "date", label: "Date", type: "date", value: fmtDate(u.date), required: true },
                         { name: "type", label: "Use", type: "select", required: true, value: u.type, options: [{ value: "CALF_USE", label: "Calf use" }, { value: "FARM_USE", label: "Farm use" }, { value: "EMPLOYEE_USE", label: "Farm employee" }] },

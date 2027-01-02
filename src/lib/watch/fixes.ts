@@ -1,5 +1,6 @@
 // Where to go to fix each Farm Watch finding. Pure and read-only: the page shows these as buttons, and a button is only
 // offered as a link when the signed-in role can open that page (otherwise it says to ask the Admin).
+import { formatDate } from "../format";
 import { roleCanOpenPath } from "@/lib/modules";
 
 export type FixLink = { label: string; href: string };
@@ -10,7 +11,7 @@ const sheet = (date: string, label?: string): FixLink => ({ label: label ?? `Ope
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function shortDate(key: string): string {
-  return new Date(`${key}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return formatDate(key);
 }
 
 /** Up to `max` valid YYYY-MM-DD strings from a metric value (an array of strings or of { date } objects). */

@@ -1,3 +1,4 @@
+import DateInput from "@/components/DateInput";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser, hasPermission, seesEverything } from "@/lib/access";
@@ -7,7 +8,7 @@ import { getFarmDashboard } from "@/lib/reports/farmDashboard";
 import { getFeedOverview } from "@/lib/reports/feed";
 import { activityNotice } from "@/lib/dailyActivity";
 import { getBreedingSummary } from "@/lib/breeding/herdState";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate, datesAsDMY } from "@/lib/format";
 import DailyProductionChart from "./DailyProductionChart";
 import type { ReactNode } from "react";
 
@@ -170,7 +171,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   ].filter(a => a.count > 0);
   const periods = [["day", "Today"], ["week", "This week"], ["month", "This month"], ["last-month", "Last month"], ["quarter", "Last 3 months"], ["year", "This year"], ["last-year", "Last year"]];
   const feedValue = (f: { amount: number; count: number; missing: number }) => !f.count ? "Not recorded" : `${formatRs(f.amount)}${f.missing ? " · incomplete costs" : ""}`;
-  const periodRangeLabel = `${d.range.start.toISOString().slice(0, 10)} to ${new Date(d.range.end.getTime() - 86400000).toISOString().slice(0, 10)}`;
+  const periodRangeLabel = `${formatDate(d.range.start)} to ${formatDate(new Date(d.range.end.getTime() - 86400000))}`;
 
   return (
     <div className="flex flex-col gap-6 text-slate-900">
@@ -195,7 +196,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">{IconCalendar}</span>
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-green-200">Today · Pakistan time</p>
-            <p className="text-sm font-bold text-white">{d.today}</p>
+            <p className="text-sm font-bold text-white">{formatDate(d.today)}</p>
           </div>
         </div>
       </div>
@@ -229,9 +230,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           ))}
           <input type="hidden" name="period" value="custom" />
           <label className="sr-only" htmlFor="from-date">Period from</label>
-          <input className="border rounded-lg p-2 text-xs" id="from-date" type="date" name="from" required defaultValue={params.from} />
+          <DateInput className="border rounded-lg p-2 text-xs" id="from-date" name="from" required defaultValue={params.from} />
           <label className="sr-only" htmlFor="to-date">Period to</label>
-          <input className="border rounded-lg p-2 text-xs" id="to-date" type="date" name="to" required defaultValue={params.to} />
+          <DateInput className="border rounded-lg p-2 text-xs" id="to-date" name="to" required defaultValue={params.to} />
           <button className="border rounded-lg p-2 text-sm">Apply period</button>
         </form>
       )}
@@ -252,7 +253,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         )}
         {finance && d.cashLastDate && d.cashLastDate < periodRangeLabel.slice(-10) && (
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Milk sales and feed cost are taken from the app as they are entered. The other expenses (salaries, fuel, medicine, A.I. and so on) come from the Cash Register, which was last updated on <strong>{d.cashLastDate}</strong>, so Expenses and Profit are not complete until the later entries are made.
+            Milk sales and feed cost are taken from the app as they are entered. The other expenses (salaries, fuel, medicine, A.I. and so on) come from the Cash Register, which was last updated on <strong>{formatDate(d.cashLastDate)}</strong>, so Expenses and Profit are not complete until the later entries are made.
           </p>
         )}
         <p className="text-xs text-slate-500">Morning: {d.morning.records ? `${d.morning.litres.toFixed(1)} L` : "pending"} · Afternoon: {d.afternoon.records ? `${d.afternoon.litres.toFixed(1)} L` : "pending"} · Evening: {d.evening.records ? `${d.evening.litres.toFixed(1)} L` : "pending"} · for the selected period. Missing-entry checks use the current milking herd; historical herd membership may differ. Explicit zero entries remain zero.</p>
@@ -264,7 +265,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               return (
                 <Link key={a.title} href={a.href} className={`rounded-xl border p-3 ${t.border} ${t.bg}`}>
                   <div className="flex justify-between gap-3 font-semibold text-sm"><span>{a.title}</span><span className="text-xl">{a.count}</span></div>
-                  <p className="text-xs text-slate-500 mt-1">{a.detail}</p>
+                  <p className="text-xs text-slate-500 mt-1">{datesAsDMY(a.detail)}</p>
                 </Link>
               );
             })}
@@ -290,7 +291,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           </Panel>
         </div>
 
-        <p className="text-xs text-slate-500">Operational summaries below reflect current records as of {d.today}; daily feeding cost reflects today.</p>
+        <p className="text-xs text-slate-500">Operational summaries below reflect current records as of {formatDate(d.today)}; daily feeding cost reflects today.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           <Panel title="Breeding" href="/entry/breeding/board" icon={IconHeart} tone="rose">
             <p className="font-bold text-xl mb-2">{breedingActions} need action</p>
@@ -353,7 +354,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               <p className="text-xs text-slate-500">Historical cash-ledger backfills excluded. Due dates and invoice allocations are not recorded, so overdue ageing is unavailable.</p>
             </Panel>
             <Panel title="Top producers" href="/admin/reports/herd" icon={IconTrend} tone="amber">
-              <p className="text-xs text-slate-500 mb-3">{d.lastDate ? `Recorded milk on ${d.lastDate}${d.lastDate !== d.today ? " · latest available before today" : ""}` : "No records yet"}</p>
+              <p className="text-xs text-slate-500 mb-3">{d.lastDate ? `Recorded milk on ${formatDate(d.lastDate)}${d.lastDate !== d.today ? " · latest available before today" : ""}` : "No records yet"}</p>
               {d.top.map((c, i) => (
                 <Link key={c.id} href={`/admin/cows/${c.id}`} className="flex justify-between border-b border-slate-100 py-3 text-sm">
                   <span>{i + 1}. Animal {c.tag}</span><strong>{c.litres.toFixed(1)} L</strong>

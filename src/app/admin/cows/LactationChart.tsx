@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export type LactationChartRow = {
@@ -19,6 +20,7 @@ export default function LactationChart({ data }: { data: LactationChartRow[] }) 
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e4" />
           <XAxis
             dataKey="date"
+            tickFormatter={(v) => formatDate(String(v))}
             tick={{ fontSize: 11, fill: "#737373" }}
             axisLine={{ stroke: "#e5e5e4" }}
             tickLine={false}
@@ -26,6 +28,7 @@ export default function LactationChart({ data }: { data: LactationChartRow[] }) 
           />
           <YAxis tick={{ fontSize: 12, fill: "#737373" }} axisLine={false} tickLine={false} width={40} />
           <Tooltip
+            labelFormatter={(v) => formatDate(String(v))}
             formatter={(value, name) => [`${Number(value).toLocaleString()} L`, name]}
             contentStyle={{ borderRadius: 8, borderColor: "#e5e5e4", fontSize: 13 }}
           />

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getMedicineStockOverview } from "@/lib/reports/medicineStock";
@@ -115,19 +116,19 @@ export default async function MedicineStockPage() {
                   const d = r.date.toISOString().slice(0, 10);
                   return (
                     <tr key={r.id} className="border-t border-neutral-100">
-                      <td className="py-1">{d}</td>
+                      <td className="py-1">{formatDate(d)}</td>
                       <td className="py-1">{r.medicineDef.name}</td>
                       <td className="py-1 text-right">{r.quantity} {r.medicineDef.unit}</td>
                       <td className="py-1 pl-3 text-neutral-500">{r.notes ?? ""}</td>
                       <td className="py-1 text-right">
                         <RecordActions
                           id={r.id}
-                          title={`${r.medicineDef.name} restock ${d}`}
+                          title={`${r.medicineDef.name} restock ${formatDate(d)}`}
                           canEdit={canEdit}
                           canDelete={canDelete}
                           updateAction={updateRestock}
                           deleteAction={deleteRestock}
-                          deleteConfirm={deleteConfirm(live?.role !== "ADMIN", `the ${r.quantity} ${r.medicineDef.unit} restock of ${r.medicineDef.name} on ${d}`)}
+                          deleteConfirm={deleteConfirm(live?.role !== "ADMIN", `the ${r.quantity} ${r.medicineDef.unit} restock of ${r.medicineDef.name} on ${formatDate(d)}`)}
                           fields={[
                             { name: "date", label: "Date", type: "date", value: d, required: true },
                             { name: "quantity", label: `Quantity (${r.medicineDef.unit})`, type: "number", step: "0.1", value: String(r.quantity), required: true },

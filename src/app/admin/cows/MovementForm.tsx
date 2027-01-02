@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useEffect } from "react";
 import { addCowMovement, type FormState } from "./actions";
 import { useKeptForm } from "@/components/useKeptForm";
@@ -21,7 +22,7 @@ export default function MovementForm({ cowId, locations }: { cowId: string; loca
       <input type="hidden" name="cowId" value={cowId} />
       <div className="flex flex-col gap-1">
         <label htmlFor="moveDate" className="text-xs font-medium text-neutral-700">Date</label>
-        <input id="moveDate" name="date" type="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-2 py-1.5 text-sm" />
+        <DateInput id="moveDate" name="date" required defaultValue={todayIso()} className="border border-neutral-300 rounded-md px-2 py-1.5 text-sm" />
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="location" className="text-xs font-medium text-neutral-700">Location</label>

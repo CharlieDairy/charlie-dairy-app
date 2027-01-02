@@ -6,7 +6,7 @@ import { getLiveUser, hasPermission } from "@/lib/access";
 import { loadMoneyOptions } from "@/app/entry/money/loadMoneyOptions";
 import { MONEY_PURPOSES, RECEIVED } from "@/lib/money";
 import { seesPartners } from "@/lib/modules";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
@@ -98,7 +98,7 @@ function BookTable({ title, note, rows, total }: { title: string; note: string; 
                   <td className="px-3 py-3 text-green-700">{formatRs(b.cashIn)}</td>
                   <td className="px-3 py-3 text-red-600">{formatRs(b.cashOut)}</td>
                   <td className={`px-3 py-3 font-semibold ${balance < 0 ? "text-red-600" : "text-neutral-900"}`}>{formatRs(balance)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-neutral-500">{b.last?.toISOString().slice(0, 10) ?? "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-neutral-500">{formatDate(b.last)}</td>
                   <td className="px-3 py-3"><Link href={b.href} className="link-btn whitespace-nowrap">Open →</Link></td>
                 </tr>
               );

@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireAccess, requirePermission, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
@@ -119,5 +120,5 @@ async function deleteAllFeedTransactionsImpl(formData: FormData): Promise<FormSt
   });
   await repostFeedCosts([feedType], admin.name);
   refreshFeed();
-  return { success: true, message: `Deleted ${count} ${feedType} entr${count === 1 ? "y" : "ies"} from ${from} to ${to}.` };
+  return { success: true, message: `Deleted ${count} ${feedType} entr${count === 1 ? "y" : "ies"} from ${formatDate(from)} to ${formatDate(to)}.` };
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { cashStamp } from "@/lib/cashStamp";
 import { saveUploadedImage, deleteUploadedImage } from "@/lib/uploadImage";
@@ -182,6 +183,6 @@ async function markAbsenceImpl(formData: FormData): Promise<FormState> {
   });
 
   refreshAttendance();
-  return { success: true, message: `${employee.name} marked absent for ${date.toISOString().slice(0, 10)}.` };
+  return { success: true, message: `${employee.name} marked absent for ${formatDate(date)}.` };
 }
 

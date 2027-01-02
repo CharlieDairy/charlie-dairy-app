@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import RecordActions from "@/components/RecordActions";
 import { getLiveUser, hasPermission } from "@/lib/access";
 import { deleteConfirm } from "@/lib/deleteConfirm";
@@ -77,7 +77,7 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
         </div>
         <div className="bg-white border border-neutral-200 rounded-lg p-4">
           <div className="text-xs uppercase tracking-wide text-neutral-500">Join Date</div>
-          <div className="text-lg font-semibold mt-1">{fmtDate(employee.joinDate)}</div>
+          <div className="text-lg font-semibold mt-1">{formatDate(employee.joinDate)}</div>
         </div>
         <div className="bg-white border border-neutral-200 rounded-lg p-4">
           <div className="text-xs uppercase tracking-wide text-neutral-500">Total Paid (recent)</div>
@@ -110,19 +110,19 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
             <tbody>
               {employee.salaryPayments.map((p) => (
                 <tr key={p.id} className="border-t border-neutral-100">
-                  <td className="py-1">{fmtDate(p.date)}</td>
+                  <td className="py-1">{formatDate(p.date)}</td>
                   <td className="py-1">{p.forMonth ?? "—"}</td>
                   <td className="py-1">{p.mode}</td>
                   <td className="py-1 text-right">{formatRs(p.amount)}</td>
                   <td className="py-1 text-right">
                     <RecordActions
                       id={p.id}
-                      title={`Salary ${fmtDate(p.date)}`}
+                      title={`Salary ${formatDate(p.date)}`}
                       canEdit={canEdit}
                       canDelete={canDelete}
                       updateAction={updateSalaryPayment}
                       deleteAction={deleteSalaryPayment}
-                      deleteConfirm={deleteConfirm(live?.role !== "ADMIN", `the ${formatRs(p.amount)} salary payment on ${fmtDate(p.date)}`, "Its Cash Register entry is removed too.")}
+                      deleteConfirm={deleteConfirm(live?.role !== "ADMIN", `the ${formatRs(p.amount)} salary payment on ${formatDate(p.date)}`, "Its Cash Register entry is removed too.")}
                       fields={[
                         { name: "date", label: "Date", type: "date", value: fmtDate(p.date), required: true },
                         { name: "amount", label: "Amount", type: "number", step: "1", value: String(p.amount), required: true },
@@ -155,7 +155,7 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
               <tbody>
                 {employee.attendanceRecords.map((a) => (
                   <tr key={a.id} className="border-t border-neutral-100">
-                    <td className="py-1">{fmtDate(a.date)}</td>
+                    <td className="py-1">{formatDate(a.date)}</td>
                     <td className="py-1">
                       <span
                         className={`text-xs rounded px-2 py-0.5 border ${
@@ -173,12 +173,12 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
                     <td className="py-1 text-right">
                       <RecordActions
                         id={a.id}
-                        title={`Attendance ${fmtDate(a.date)}`}
+                        title={`Attendance ${formatDate(a.date)}`}
                         canEdit={canEdit}
                         canDelete={canDelete}
                         updateAction={updateAttendance}
                         deleteAction={deleteAttendance}
-                        deleteConfirm={`Delete the attendance record for ${fmtDate(a.date)}?`}
+                        deleteConfirm={`Delete the attendance record for ${formatDate(a.date)}?`}
                         fields={[
                           {
                             name: "status", label: "Status", type: "select", required: true, value: a.status,

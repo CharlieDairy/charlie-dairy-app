@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
+import DateInput from "@/components/DateInput";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -89,7 +91,7 @@ export default function MilkEntryPanel({
                 }`}
               >
                 <td className="px-3 py-2 font-semibold">{r.tag}</td>
-                <td className="px-3 py-2 text-text-muted">{r.date}</td>
+                <td className="px-3 py-2 text-text-muted">{formatDate(r.date)}</td>
                 <td className="px-3 py-2 text-right text-text-muted">{r.dim ?? "—"}</td>
                 <td className="px-3 py-2 text-right text-text-muted">{shiftCell(r.morning)}</td>
                 <td className="px-3 py-2 text-right text-text-muted">{shiftCell(r.afternoon)}</td>
@@ -103,7 +105,7 @@ export default function MilkEntryPanel({
                       </Link>
                     )}
                     {hasData(r) && canEdit && (
-                      <button type="button" onClick={() => setEditing(r)} title="Edit" aria-label={`Edit ${r.tag} ${r.date}`} className="p-1.5 rounded border border-border text-text-muted hover:bg-primary-light">
+                      <button type="button" onClick={() => setEditing(r)} title="Edit" aria-label={`Edit ${r.tag} ${formatDate(r.date)}`} className="p-1.5 rounded border border-border text-text-muted hover:bg-primary-light">
                         {IconEdit}
                       </button>
                     )}
@@ -111,7 +113,7 @@ export default function MilkEntryPanel({
                       <DeleteRowButton
                         action={deleteMilking}
                         hiddenFields={{ cowId: r.cowId ?? "", date: r.date }}
-                        confirmMessage={deleteConfirm(deleteNeedsApproval, `all milk sessions for ${r.tag} on ${r.date}`)}
+                        confirmMessage={deleteConfirm(deleteNeedsApproval, `all milk sessions for ${r.tag} on ${formatDate(r.date)}`)}
                         icon={IconTrash}
                       />
                     )}
@@ -209,7 +211,7 @@ function EditMilkModal({ cows, row, onClose }: { cows: Cow[]; row: DisplayRow; o
   }, [state, onClose, router]);
 
   return (
-    <ModalShell title="Edit Milk Record" subtitle={`Change the litres or the animal for ${row.date}. Clear a session to remove it.`} onClose={onClose}>
+    <ModalShell title="Edit Milk Record" subtitle={`Change the litres or the animal for ${formatDate(row.date)}. Clear a session to remove it.`} onClose={onClose}>
       <form method="post" onSubmit={formAction} className="flex flex-col gap-5 px-6 py-5">
         <input type="hidden" name="cowId" value={row.cowId ?? ""} />
         <input type="hidden" name="date" value={row.date} />
@@ -226,7 +228,7 @@ function EditMilkModal({ cows, row, onClose }: { cows: Cow[]; row: DisplayRow; o
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="e-date" className="text-sm font-semibold text-text">Record date</label>
-            <input id="e-date" type="date" value={row.date} readOnly disabled className={`${FIELD} bg-neutral-100`} />
+            <DateInput id="e-date" value={row.date} readOnly disabled className={`${FIELD} bg-neutral-100`} />
             <p className="text-xs text-text-muted">The date of an existing record can&apos;t be changed.</p>
           </div>
         </div>

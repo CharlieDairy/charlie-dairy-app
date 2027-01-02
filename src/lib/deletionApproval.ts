@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ValidationError } from "@/lib/errors";
@@ -28,7 +29,7 @@ export type Outcome = { success: boolean; message: string };
 
 const SHIFT_LABEL: Record<string, string> = { MORNING: "morning", AFTERNOON: "noon", EVENING: "evening" };
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-PK")}`;
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = (d: Date | string) => formatDate(d);
 const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const GONE = "That record no longer exists. Refresh the page.";
 

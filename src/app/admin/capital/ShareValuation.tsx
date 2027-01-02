@@ -1,4 +1,4 @@
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { VALUATION, revalue, type CapitalRow } from "@/lib/partnerCapital";
 
 const CELL = "px-3 py-2 text-center whitespace-nowrap";
@@ -13,7 +13,7 @@ export const toGoColour = (n: number | null) => (n === null || !Math.round(n) ? 
 export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
   const { lines, totals } = revalue(rows, VALUATION.asAt, VALUATION.newAssetValue, VALUATION.balanceAgainst);
   if (lines.length === 0) return null;
-  const asAt = VALUATION.asAt.toISOString().slice(0, 10);
+  const asAt = formatDate(VALUATION.asAt);
 
   return (
     <div className="flex flex-col gap-2">

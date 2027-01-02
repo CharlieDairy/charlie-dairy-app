@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, runAction } from "@/lib/access";
 import { ValidationError } from "@/lib/errors";
@@ -117,7 +118,7 @@ async function recordCalvingImpl(formData: FormData): Promise<FormState> {
             gender: c.sex,
             status: "CALF",
             dateOfBirth: date,
-            notes: `Born ${date.toISOString().slice(0, 10)} to dam ${dam.tag}.`,
+            notes: `Born ${formatDate(date)} to dam ${dam.tag}.`,
           },
         });
         newCowId = newCow.id;

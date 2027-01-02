@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getMilkingWorklist, getMilkingLog } from "@/lib/reports/milkingWorklist";
@@ -104,7 +105,7 @@ export default async function MilkingEntryPage({
           <div className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5">
             <span className="text-xs font-bold tracking-wide text-green-200">DAY</span>
             <Link href={dayLink(-1)} className="px-2 text-white rounded hover:bg-white/10">‹</Link>
-            <span className="text-sm font-semibold text-white">{date}</span>
+            <span className="text-sm font-semibold text-white">{formatDate(date)}</span>
             {date < today && <Link href={dayLink(1)} className="px-2 text-white rounded hover:bg-white/10">›</Link>}
             {date !== today && <Link href="?period=day" className="ml-1 rounded-lg border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20">Today</Link>}
           </div>

@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAccess, requireManage, requirePermission, runAction } from "@/lib/access";
@@ -23,7 +24,7 @@ export async function recordOilChange(_prev: FormState, formData: FormData): Pro
       update: { label: user.name },
     });
     refresh();
-    return { success: true, message: `Oil change on ${date} saved.` };
+    return { success: true, message: `Oil change on ${formatDate(date)} saved.` };
   });
 }
 

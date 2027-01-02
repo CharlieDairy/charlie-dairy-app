@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { redirect } from "next/navigation";
 import { list } from "@vercel/blob";
 import { getLiveUser } from "@/lib/access";
@@ -9,7 +10,7 @@ import BackupNowButton from "./BackupNowButton";
 
 export const dynamic = "force-dynamic";
 
-const fmtTime = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" }).format(d);
+const fmtTime = formatDateTime;
 
 export default async function BackupsPage() {
   const user = await getLiveUser();

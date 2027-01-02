@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/format";
+import DateInput from "@/components/DateInput";
 import { getActiveWithdrawals } from "@/lib/reports/withdrawal";
 import WithdrawalWarningBanner from "@/components/WithdrawalWarningBanner";
 import Link from "next/link";
@@ -105,7 +107,7 @@ export default async function DailySheetPage({ searchParams }: { searchParams: P
           <Link href={`/entry/daily?date=${prev}`} className="link-btn" aria-label="Previous day">
             ← {prev}
           </Link>
-          <input type="date" name="date" defaultValue={date} max={today} className="border border-neutral-300 rounded-md px-2 py-1.5 text-base" />
+          <DateInput name="date" defaultValue={date} max={today} className="border border-neutral-300 rounded-md px-2 py-1.5 text-base" />
           <button type="submit" className="link-btn">
             Open day
           </button>
@@ -118,7 +120,7 @@ export default async function DailySheetPage({ searchParams }: { searchParams: P
       </div>
       <p className="text-sm text-neutral-600">
         One sheet for the whole day, like the paper milk record: milk by cow, milk sold, milk used, feed and a note. Saved figures are locked: you can
-        fill in empty boxes, and to change what is already saved use its Edit button in the Milking, Milk Sale or Feed register. Showing <b>{date}</b>.
+        fill in empty boxes, and to change what is already saved use its Edit button in the Milking, Milk Sale or Feed register. Showing <b>{formatDate(date)}</b>.
       </p>
       <WithdrawalWarningBanner withdrawals={withdrawals} />
       <ShareDay date={date} cows={cowRows} customers={customerRows} usage={usageRows} feed={feedRows} note={note?.text ?? ""} groupTotal={groupTotal} />

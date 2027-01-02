@@ -1,3 +1,4 @@
+import { formatDateTime, datesAsDMY } from "@/lib/format";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser } from "@/lib/access";
@@ -6,7 +7,7 @@ import ApprovalButtons from "./ApprovalButtons";
 
 export const dynamic = "force-dynamic";
 
-const fmt = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" }).format(d);
+const fmt = formatDateTime;
 const label = (entity: string) => ENTITY_LABEL[entity as DeletableEntity] ?? entity;
 
 export default async function DeleteApprovalsPage() {
@@ -51,8 +52,8 @@ export default async function DeleteApprovalsPage() {
                     <td className="px-4 py-3 whitespace-nowrap">{fmt(r.requestedAt)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{r.requestedBy}</td>
                     <td className="px-4 py-3 whitespace-nowrap font-medium">{label(r.entity)}</td>
-                    <td className="px-4 py-3 min-w-[260px]">{r.summary}</td>
-                    <td className="px-4 py-3"><ApprovalButtons id={r.id} summary={r.summary} /></td>
+                    <td className="px-4 py-3 min-w-[260px]">{datesAsDMY(r.summary)}</td>
+                    <td className="px-4 py-3"><ApprovalButtons id={r.id} summary={datesAsDMY(r.summary)} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -85,7 +86,7 @@ export default async function DeleteApprovalsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap">{label(r.entity)}</td>
-                  <td className="px-4 py-2 min-w-[240px]">{r.summary}</td>
+                  <td className="px-4 py-2 min-w-[240px]">{datesAsDMY(r.summary)}</td>
                   <td className="px-4 py-2 whitespace-nowrap">{r.requestedBy}</td>
                   <td className="px-4 py-2 text-neutral-500">{r.decisionNote ?? ""}</td>
                 </tr>

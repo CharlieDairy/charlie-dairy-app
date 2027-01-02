@@ -3,7 +3,7 @@ import { getFeedPeriodReport } from "@/lib/reports/feed";
 import { periodRange } from "@/lib/reports/herd";
 import { resolvePeriod } from "@/lib/period";
 import { getLiveUser, canWrite } from "@/lib/access";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import StatCard from "@/components/StatCard";
 import Badge from "@/components/Badge";
 import PeriodBar from "@/components/PeriodBar";
@@ -209,7 +209,7 @@ export default async function FeedOverviewPage({
                 <tbody>
                   {(report.layers ?? []).map((l, i) => (
                     <tr key={`${l.date}-${i}`} className="border-t border-neutral-100">
-                      <td className="px-4 py-2 text-center whitespace-nowrap">{l.date}</td>
+                      <td className="px-4 py-2 text-center whitespace-nowrap">{formatDate(l.date)}</td>
                       <td className="px-4 py-2 text-center whitespace-nowrap">{qty(l.received)}</td>
                       <td className="px-4 py-2 text-center whitespace-nowrap font-medium">{qty(l.remaining)}</td>
                       <td className="px-4 py-2 text-center whitespace-nowrap">

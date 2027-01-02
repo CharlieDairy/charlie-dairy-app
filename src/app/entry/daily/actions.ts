@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, hasPermission, assertNotBackdated, runAction } from "@/lib/access";
 import { reqDate } from "@/lib/validate";
@@ -56,9 +57,9 @@ async function saveImpl(fd: FormData): Promise<FormState> {
   if (saved.some((w) => w.fields.includes("note"))) parts.push("note saved");
   const warn = plan.ambiguous.length > 0 ? ` Left unchanged because the day already has more than one entry: ${plan.ambiguous.join(", ")}. Fix those in the detailed forms.` : "";
 
-  if (issues.length === 0) return { success: true, message: `Saved ${day}: ${parts.join(", ")}.${warn}${costNote}` };
+  if (issues.length === 0) return { success: true, message: `Saved ${formatDate(day)}: ${parts.join(", ")}.${warn}${costNote}` };
 
-  const head = saved.length > 0 ? `Saved ${day}: ${parts.join(", ")}.` : "Nothing new was saved.";
+  const head = saved.length > 0 ? `Saved ${formatDate(day)}: ${parts.join(", ")}.` : "Nothing new was saved.";
   const count = issues.length === 1 ? "1 entry was" : `${issues.length} entries were`;
   return {
     success: false,

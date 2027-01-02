@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getLiveUser } from "@/lib/access";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { billRemaining } from "@/lib/money";
 import BillActions from "./BillActions";
 
@@ -38,7 +38,7 @@ export default async function BillsPage() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="font-semibold text-neutral-900">{b.supplier}</p>
-              <p className="text-sm text-neutral-600">{dayKey(b.date)}{b.description ? ` · ${b.description}` : ""}</p>
+              <p className="text-sm text-neutral-600">{formatDate(b.date)}{b.description ? ` · ${b.description}` : ""}</p>
               {b.left < b.amount && <p className="text-xs text-neutral-500">{formatRs(b.amount - b.left)} of {formatRs(b.amount)} paid</p>}
             </div>
             <p className="text-lg font-semibold text-neutral-900">{formatRs(b.left)}</p>
@@ -54,7 +54,7 @@ export default async function BillsPage() {
           <ul className="flex flex-col divide-y divide-neutral-100 text-sm">
             {paid.map((b) => (
               <li key={b.id} className="flex justify-between gap-2 py-1.5">
-                <span className="text-neutral-600">{dayKey(b.date)} · {b.supplier}{b.description ? ` · ${b.description}` : ""}</span>
+                <span className="text-neutral-600">{formatDate(b.date)} · {b.supplier}{b.description ? ` · ${b.description}` : ""}</span>
                 <span className="text-neutral-900">{formatRs(b.amount)}</span>
               </li>
             ))}

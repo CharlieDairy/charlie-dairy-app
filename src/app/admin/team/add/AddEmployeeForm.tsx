@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useState } from "react";
 import Link from "next/link";
 import { addEmployee, type FormState } from "../actions";
@@ -70,7 +71,7 @@ export default function AddEmployeeForm() {
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="joinDate" className="text-sm font-medium text-neutral-700">Join Date</label>
-            <input id="joinDate" name="joinDate" type="date" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+            <DateInput id="joinDate" name="joinDate" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="monthlySalary" className="text-sm font-medium text-neutral-700">Monthly Salary (Rs, optional)</label>

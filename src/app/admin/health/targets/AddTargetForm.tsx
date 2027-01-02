@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useEffect, useState } from "react";
 import { addProductionTarget, type FormState } from "./actions";
 import { useKeptForm } from "@/components/useKeptForm";
@@ -40,7 +41,7 @@ export default function AddTargetForm({ cows }: { cows: { id: string; tag: strin
       {type === "WEIGHT" && (
         <div className="flex flex-col gap-1">
           <label htmlFor="targetDate" className="text-sm font-medium text-neutral-700">By Date (optional)</label>
-          <input id="targetDate" name="targetDate" type="date" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+          <DateInput id="targetDate" name="targetDate" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
         </div>
       )}
       <button type="submit" disabled={isPending} className="bg-green-700 text-white rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60">

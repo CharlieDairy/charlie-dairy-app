@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getProductionReconciliation } from "@/lib/reports/reconciliation";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { resolvePeriod } from "@/lib/period";
 import ReconciliationChart from "./ReconciliationChart";
 import PeriodBar from "@/components/PeriodBar";
@@ -62,7 +62,7 @@ export default async function ReconciliationPage({
           <tbody>
             {rows.map((r) => (
               <tr key={r.date} className="border-t border-neutral-100">
-                <td className="px-3 py-2 font-medium">{r.date.slice(0, 10)}</td>
+                <td className="px-3 py-2 font-medium">{formatDate(r.date)}</td>
                 <td className="px-3 py-2 text-neutral-500">{r.openingBalanceLitres.toFixed(1)}</td>
                 <td className="px-3 py-2">{r.producedLitres.toFixed(1)}</td>
                 <td className="px-3 py-2">{r.calfUseLitres.toFixed(1)}</td>

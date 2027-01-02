@@ -1,5 +1,6 @@
 "use server";
 
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requirePermission, assertNotBackdated, runAction } from "@/lib/access";
@@ -229,7 +230,7 @@ async function recordTreatmentImpl(formData: FormData): Promise<FormState> {
   revalidatePath("/entry/milk-sale");
 
   const withdrawalNote = withdrawalUntil
-    ? ` Milk withdrawal in effect until ${withdrawalUntil.toISOString().slice(0, 10)}.`
+    ? ` Milk withdrawal in effect until ${formatDate(withdrawalUntil)}.`
     : unmatchedWarning;
   const stockWarning =
     stockAfter !== null && stockAfter < 0

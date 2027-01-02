@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { owedByLender, type LoanRow } from "@/lib/partnerCapital";
 
 const CELL = "px-3 py-2 text-center";
@@ -28,7 +28,7 @@ export default function PartnerLoans({ loans }: { loans: LoanRow[] }) {
           <tbody>
             {loans.map((l) => (
               <tr key={l.id} className="border-t border-neutral-100">
-                <td className={`${CELL} whitespace-nowrap`}>{l.date.toISOString().slice(0, 10)}</td>
+                <td className={`${CELL} whitespace-nowrap`}>{formatDate(l.date)}</td>
                 <td className={CELL}>{l.lender}</td>
                 <td className={CELL}>
                   {l.description}

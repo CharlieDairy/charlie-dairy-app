@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useState } from "react";
 import { rowTotal } from "@/lib/dailySheet";
 import { buildPdfFromJpegs, PDF_PAGE_H, PDF_PAGE_W, type JpegPage } from "@/lib/pdfImages";
@@ -86,7 +87,7 @@ function render(ctx: CanvasRenderingContext2D | null, d: Data): number {
   rect(0, 0, W, 120, GREEN);
   text("Charlie Dairy", PAD, 44, 36, "#ffffff", "700");
   text("Daily Record Sheet", PAD, 86, 22, "#bbf7d0");
-  const label = new Date(`${d.date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const label = `${new Date(`${d.date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}, ${formatDate(d.date)}`;
   text(label, W - PAD, 66, 24, "#ffffff", "600", "right");
   y = 120 + 28;
 
@@ -226,7 +227,7 @@ export default function ShareDay(props: Data) {
       const blob = kind === "png" ? await toBlob(canvas, "image/png") : await buildPdf(canvas);
       const name = `Charlie-Dairy-Daily-${props.date}.${kind}`;
       const file = new File([blob], name, { type: blob.type });
-      const title = `Charlie Dairy daily record ${props.date}`;
+      const title = `Charlie Dairy daily record ${formatDate(props.date)}`;
       if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title, text: title });
@@ -260,7 +261,7 @@ export default function ShareDay(props: Data) {
       <button type="button" onClick={() => share("pdf")} disabled={busy !== null} className="link-btn disabled:opacity-60">
         {busy === "pdf" ? "Preparing…" : "Share as PDF"}
       </button>
-      <span className="text-xs text-neutral-500">Shares what is saved for {props.date}. Save the sheet first.</span>
+      <span className="text-xs text-neutral-500">Shares what is saved for {formatDate(props.date)}. Save the sheet first.</span>
       {msg && <span className="w-full text-sm text-green-700" role="status">{msg}</span>}
     </div>
   );

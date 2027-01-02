@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDate, datesAsDMY } from "@/lib/format";
+import DateInput from "@/components/DateInput";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import BreedingBadge from "@/components/BreedingBadge";
@@ -38,7 +40,7 @@ function Row({ row, date }: { row: BoardRow; date: string }) {
           <Link href={`/admin/cows/${row.id}`} className="font-semibold text-primary hover:underline">Cow {row.tag}</Link>
           <BreedingBadge tag={row.breeding} />
         </div>
-        <p className="text-xs text-neutral-500">{row.breeding.detail}</p>
+        <p className="text-xs text-neutral-500">{datesAsDMY(row.breeding.detail)}</p>
         {state && <p className={`text-xs ${state.success ? "text-green-700" : "text-red-600"}`} role="status">{state.message}</p>}
       </div>
       <form action={action} className="flex flex-wrap items-center gap-2">
@@ -54,7 +56,7 @@ function Row({ row, date }: { row: BoardRow; date: string }) {
               value={k}
               disabled={pending}
               onClick={(e) => {
-                if (result && !confirm(`Cow ${row.tag}: record the pregnancy check as ${k === "pregnant" ? "PREGNANT" : "OPEN (not pregnant)"} on ${date}?`)) e.preventDefault();
+                if (result && !confirm(`Cow ${row.tag}: record the pregnancy check as ${k === "pregnant" ? "PREGNANT" : "OPEN (not pregnant)"} on ${formatDate(date)}?`)) e.preventDefault();
               }}
               className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-60 ${
                 result && early ? "border border-border bg-white text-text-muted hover:bg-primary-light" : k === "open" ? "border border-border bg-white text-neutral-800 hover:bg-neutral-50" : "bg-green-700 text-white hover:bg-green-800"
@@ -78,7 +80,7 @@ export default function BoardClient({ sections, today }: { sections: BoardSectio
     <div className="flex flex-col gap-6">
       <label className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm">
         <span className="font-medium text-neutral-700">Date for the buttons below</span>
-        <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value || today)} className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm" />
+        <DateInput value={date} max={today} onChange={(e) => setDate(e.target.value || today)} className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm" />
         <span className="text-xs text-neutral-500">Today by default. Change it to record something that happened earlier.</span>
       </label>
       {sections.map((s) => (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import StatCard from "@/components/StatCard";
 import { getCapitalRows, getPartnerLoans } from "@/lib/reports/partnerCapital";
 import CapitalLedgerTable from "./CapitalLedgerTable";
@@ -70,7 +70,7 @@ export default async function CapitalAdminPage({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-neutral-900">
-            Summary by partner{ventureFilter ? ` — ${ventureFilter}` : ""}, as at {farmDateKey()}
+            Summary by partner{ventureFilter ? ` — ${ventureFilter}` : ""}, as at {formatDate(farmDateKey())}
           </h2>
           <PrintButton />
         </div>

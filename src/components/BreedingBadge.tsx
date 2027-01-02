@@ -1,3 +1,4 @@
+import { datesAsDMY } from "@/lib/format";
 import Badge from "@/components/Badge";
 
 // The breeding tag on an animal ("Inseminated", "Pregnancy check due" ...), drawn with the app's shared Badge so colour and
@@ -20,9 +21,9 @@ export default function BreedingBadge({ tag, withDetail = false }: { tag: Breedi
   if (!tag) return null;
   const tone = BADGE_TONE[tag.tone as keyof typeof BADGE_TONE] ?? "neutral";
   return (
-    <span className="inline-flex flex-col items-start gap-0.5" title={tag.detail}>
+    <span className="inline-flex flex-col items-start gap-0.5" title={datesAsDMY(tag.detail)}>
       <Badge tone={tone}>{tag.label}</Badge>
-      {withDetail && <span className="text-xs text-neutral-500">{tag.detail}</span>}
+      {withDetail && <span className="text-xs text-neutral-500">{datesAsDMY(tag.detail)}</span>}
     </span>
   );
 }

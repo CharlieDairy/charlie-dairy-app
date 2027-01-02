@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useEffect, useState } from "react";
 import { updateCowDetails, type FormState } from "./actions";
 import StatusWatermark from "@/components/StatusWatermark";
@@ -113,7 +114,7 @@ export default function CowEditForm({
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="purchaseDate" className="text-sm font-medium text-neutral-700">Purchase Date (optional)</label>
-              <input id="purchaseDate" name="purchaseDate" type="date" defaultValue={purchaseDate ?? ""} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+              <DateInput id="purchaseDate" name="purchaseDate" defaultValue={purchaseDate ?? ""} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="source" className="text-sm font-medium text-neutral-700">Source (optional)</label>

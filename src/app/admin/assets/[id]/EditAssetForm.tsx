@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useEffect } from "react";
 import Image from "next/image";
 import { updateAsset, deleteAsset, type FormState } from "../actions";
@@ -66,10 +67,9 @@ export default function EditAssetForm({ asset }: { asset: Asset }) {
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="valuationDate" className="text-sm font-medium text-neutral-700">Valuation Date</label>
-            <input
+            <DateInput
               id="valuationDate"
               name="valuationDate"
-              type="date"
               defaultValue={asset.valuationDate ? asset.valuationDate.toISOString().slice(0, 10) : ""}
               className="border border-neutral-300 rounded-md px-3 py-2 text-base"
             />

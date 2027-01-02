@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useEffect } from "react";
 import { recordVaccination, type FormState } from "@/app/admin/health/actions";
 import { useKeptForm } from "@/components/useKeptForm";
@@ -45,7 +46,7 @@ export default function VaccinationForm({
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="nextDueDate" className="text-sm font-medium text-neutral-700">Next Due Date (optional)</label>
-        <input id="nextDueDate" name="nextDueDate" type="date" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+        <DateInput id="nextDueDate" name="nextDueDate" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="cost" className="text-sm font-medium text-neutral-700">Cost (Rs, optional)</label>

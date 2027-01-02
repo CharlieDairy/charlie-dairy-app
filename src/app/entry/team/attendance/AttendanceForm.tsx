@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { markAttendance, type FormState } from "@/app/admin/team/actions";
 import { useKeptForm } from "@/components/useKeptForm";
 import { useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ export default function AttendanceForm({
     <form method="post" onSubmit={formAction} className="flex flex-col gap-4 bg-white border border-neutral-200 rounded-lg p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="date" className="text-sm font-medium text-neutral-700">Date</label>
-        <input id="date" name="date" type="date" required defaultValue={date} onChange={(e) => e.target.value && router.replace(`?date=${e.target.value}`)} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+        <DateInput id="date" name="date" required defaultValue={date} onChange={(e) => e.target.value && router.replace(`?date=${e.target.value}`)} className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
       </div>
 
       <div className="overflow-x-auto"><table className="w-full text-sm">

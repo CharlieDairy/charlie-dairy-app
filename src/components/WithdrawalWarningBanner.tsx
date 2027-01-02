@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import type { ActiveWithdrawal } from "@/lib/reports/withdrawal";
 
 export default function WithdrawalWarningBanner({ withdrawals }: { withdrawals: ActiveWithdrawal[] }) {
@@ -11,7 +12,7 @@ export default function WithdrawalWarningBanner({ withdrawals }: { withdrawals: 
       <ul className="text-xs text-red-600 mt-1.5 space-y-0.5">
         {withdrawals.map((w) => (
           <li key={w.cowId}>
-            Cow {w.cowTag} — {w.medicineName}, until {w.withdrawalUntil.toISOString().slice(0, 10)}
+            Cow {w.cowTag} — {w.medicineName}, until {formatDate(w.withdrawalUntil)}
           </li>
         ))}
       </ul>

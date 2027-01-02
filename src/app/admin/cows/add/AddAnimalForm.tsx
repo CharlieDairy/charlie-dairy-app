@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { addCow, type FormState } from "../actions";
@@ -85,7 +86,7 @@ export default function AddAnimalForm({
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="dateOfBirth" className="text-sm font-medium text-neutral-700">Date of Birth</label>
-            <input id="dateOfBirth" name="dateOfBirth" type="date" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+            <DateInput id="dateOfBirth" name="dateOfBirth" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="purchasePrice" className="text-sm font-medium text-neutral-700">Purchase Price (Rs, optional)</label>
@@ -93,7 +94,7 @@ export default function AddAnimalForm({
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="purchaseDate" className="text-sm font-medium text-neutral-700">Purchase Date (optional)</label>
-            <input id="purchaseDate" name="purchaseDate" type="date" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
+            <DateInput id="purchaseDate" name="purchaseDate" className="border border-neutral-300 rounded-md px-3 py-2 text-base" />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="damTag" className="text-sm font-medium text-neutral-700">Mother Tag (optional, if born on farm)</label>

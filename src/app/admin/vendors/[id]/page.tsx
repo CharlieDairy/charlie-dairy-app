@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { getVendorTransactions } from "@/lib/reports/vendorLedger";
 import EditVendorForm from "./EditVendorForm";
 
 function fmtDate(d: Date): string {
-  return new Date(d).toISOString().slice(0, 10);
+  return formatDate(new Date(d));
 }
 
 export default async function VendorDetailPage({ params }: { params: Promise<{ id: string }> }) {

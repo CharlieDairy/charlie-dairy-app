@@ -1,8 +1,9 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useActionState } from "react";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate, formatDateTime } from "@/lib/format";
 import DeleteRowButton from "@/components/DeleteRowButton";
 import { deleteConfirm } from "@/lib/deleteConfirm";
 import MoneyForm, { type MoneyStart } from "@/app/entry/money/MoneyForm";
@@ -57,21 +58,14 @@ const CLASS_OPTIONS: { value: string; label: string }[] = [
 ];
 
 const PAGE_SIZE = 50;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function prettyDate(iso: string) {
-  const [y, m, d] = iso.split("-");
-  return `${d} ${MONTHS[Number(m) - 1]}, ${y}`;
-}
+const prettyDate = formatDate;
 function prettyClock(time: string | null) {
   const m = /^(\d{1,2}):(\d{2})/.exec(time ?? "");
   if (!m) return "";
   const h = Number(m[1]);
   return `${String(h % 12 === 0 ? 12 : h % 12).padStart(2, "0")}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
 }
-function prettyStamp(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(iso));
-}
+const prettyStamp = formatDateTime;
 
 function Ic({ children, size = 15 }: { children: ReactNode; size?: number }) {
   return (
@@ -109,7 +103,7 @@ function EditRow({ entry, categories, colSpan, onDone, isAdmin, book }: {
           <input type="hidden" name="id" value={entry.id} />
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Date</label>
-            <input name="date" type="date" defaultValue={entry.date} required className={field} />
+            <DateInput name="date" defaultValue={entry.date} required className={field} />
           </div>
           <div className="flex flex-col gap-0.5">
             <label className="text-xs text-neutral-500">Time</label>

@@ -1,3 +1,4 @@
+import { formatDate } from "../format";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 
 export type Severity = "HIGH" | "MEDIUM" | "LOW" | "INFO";
@@ -79,12 +80,9 @@ export function rs(n: number): string {
   return `Rs ${Math.round(n).toLocaleString("en-PK")}`;
 }
 
-/** "4 Oct, 5 Oct and 6 Oct" style list, capped so a long list stays readable. */
+/** "04/10/2026, 05/10/2026 and 06/10/2026" style list, capped so a long list stays readable. */
 export function listDates(dates: string[], max = 8): string {
-  const shown = dates.slice(0, max).map((d) => {
-    const dt = new Date(`${d}T00:00:00Z`);
-    return dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-  });
+  const shown = dates.slice(0, max).map((d) => formatDate(d));
   return shown.join(", ") + (dates.length > max ? ` and ${dates.length - max} more` : "");
 }
 

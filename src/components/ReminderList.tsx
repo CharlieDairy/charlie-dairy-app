@@ -1,3 +1,4 @@
+import { datesAsDMY } from "@/lib/format";
 import Link from "next/link";
 import type { Reminder, Urgency } from "@/lib/reminders/build";
 
@@ -24,8 +25,8 @@ export default function ReminderList({ reminders, onDone }: { reminders: Reminde
               {list.map((r) => (
                 <li key={r.key} className={`flex items-start gap-3 rounded-lg border p-3 ${g.box}`}>
                   <Link href={r.href} className="min-w-0 flex-1">
-                    <span className="block font-medium text-neutral-900">{r.title}</span>
-                    <span className="block text-sm text-neutral-600">{r.detail}</span>
+                    <span className="block font-medium text-neutral-900">{datesAsDMY(r.title)}</span>
+                    <span className="block text-sm text-neutral-600">{datesAsDMY(r.detail)}</span>
                   </Link>
                   {r.doneKey && (
                     <form action={onDone}>

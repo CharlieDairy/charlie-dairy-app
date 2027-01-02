@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useEffect, useRef } from "react";
 import { useKeptForm } from "@/components/useKeptForm";
 import { addCashBookEntry, type FormState } from "../actions";
@@ -27,7 +28,7 @@ export default function AddEntryForm({ bookId, direction, today, categories, pro
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Date
-          <input name="date" type="date" required defaultValue={today} className={box} />
+          <DateInput name="date" required defaultValue={today} className={box} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Mode

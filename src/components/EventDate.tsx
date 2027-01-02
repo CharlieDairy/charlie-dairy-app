@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useRef } from "react";
 
 // The date of an animal event. It starts empty, so the day is always chosen on purpose: a date already filled with
@@ -21,6 +22,7 @@ export default function EventDate({ label = "Date", name = "date", withTime = fa
     if (!ref.current) return;
     const now = new Date();
     ref.current.value = withTime ? `${localDay(daysAgo)}T${two(now.getHours())}:${two(now.getMinutes())}` : localDay(daysAgo);
+    ref.current.dispatchEvent(new Event("input", { bubbles: true }));
   };
 
   return (
@@ -29,13 +31,14 @@ export default function EventDate({ label = "Date", name = "date", withTime = fa
         {label}
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <DateInput
           ref={ref}
           id={name}
           name={name}
-          type={withTime ? "datetime-local" : "date"}
+          withTime={withTime}
           required
-          className="w-full sm:w-auto sm:flex-1 border border-neutral-300 rounded-md px-3 py-2 text-base"
+          wrapperClassName="w-full sm:w-auto sm:flex-1"
+          className="border border-neutral-300 rounded-md px-3 py-2 text-base"
         />
         {["Today", "Yesterday"].map((word, daysAgo) => (
           <button

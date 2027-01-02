@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { saveDailySheet, type FormState } from "./actions";
 import { asNumber as num, rowTotal } from "@/lib/dailySheet";
@@ -434,7 +435,7 @@ export default function DailySheetForm({ date, cows, customers, usage, feed, not
           </ul>
         )}
         <button type="submit" disabled={isPending} className="bg-green-700 text-white rounded-md py-2.5 font-medium disabled:opacity-60">
-          {isPending ? "Saving…" : `Save progress for ${date}`}
+          {isPending ? "Saving…" : `Save progress for ${formatDate(date)}`}
         </button>
         <p className="text-xs text-neutral-500">Save as often as you like. Anything typed but not yet saved stays on this device.</p>
       </div>

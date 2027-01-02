@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { ValidationError } from "@/lib/errors";
 import { findStockBreach, type StockTx } from "@/lib/feedStock";
@@ -20,10 +21,10 @@ export async function assertStockHolds(feedType: string, change: (before: StockT
   const unit = item?.unit ?? "units";
   if (what === "removal") {
     throw new ValidationError(
-      `Cannot do that: ${feedType} was already used. It would leave the stock short by ${qty(breach.short)} ${unit} on ${breach.date}. Change or remove the later issues first. Nothing was changed.`
+      `Cannot do that: ${feedType} was already used. It would leave the stock short by ${qty(breach.short)} ${unit} on ${formatDate(breach.date)}. Change or remove the later issues first. Nothing was changed.`
     );
   }
   throw new ValidationError(
-    `Not enough ${feedType} in stock on ${breach.date}: only ${qty(breach.available)} ${unit} had been received by then (purchases minus what was already used), and this needs ${qty(breach.short)} ${unit} more. Record the ${feedType} purchase with its rate first, then the issue. Nothing was saved.`
+    `Not enough ${feedType} in stock on ${formatDate(breach.date)}: only ${qty(breach.available)} ${unit} had been received by then (purchases minus what was already used), and this needs ${qty(breach.short)} ${unit} more. Record the ${feedType} purchase with its rate first, then the issue. Nothing was saved.`
   );
 }

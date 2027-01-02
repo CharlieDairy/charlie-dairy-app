@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { getBalanceSheet } from "@/lib/reports/balanceSheet";
 
 function Line({ label, value, bold, indent }: { label: string; value: string; bold?: boolean; indent?: boolean }) {
@@ -13,7 +13,8 @@ function Line({ label, value, bold, indent }: { label: string; value: string; bo
 
 export default async function BalanceSheetPage() {
   const bs = await getBalanceSheet();
-  const asOf = bs.asOf.toISOString().slice(0, 10);
+  const asOf = formatDate(bs.asOf);
+  const startedOn = bs.explain.booksStart ? formatDate(bs.explain.booksStart) : null;
   const isBalanced = Math.abs(bs.difference) < 1;
 
   return (
@@ -37,7 +38,7 @@ export default async function BalanceSheetPage() {
           <Line label="Fixed Assets" value={formatRs(bs.fixedAssets)} indent />
           <Line label="Total Assets" value={formatRs(bs.totalAssets)} bold />
           <ul className="text-xs text-neutral-500 mt-3 list-disc list-inside flex flex-col gap-1">
-            <li>Cash &amp; Bank: petty cash plus the Meezan bank account, from the opening balances on {bs.explain.booksStart ?? "the first entry"}. It equals the CashBook balances.</li>
+            <li>Cash &amp; Bank: petty cash plus the Meezan bank account, from the opening balances on {startedOn ?? "the first entry"}. It equals the CashBook balances.</li>
             <li>Fixed Assets: the Current Value of each line on the Assets page.</li>
             <li>Note: customers currently owe {formatRs(bs.accountsReceivable)} (not counted above, cash basis).</li>
           </ul>
@@ -63,7 +64,7 @@ export default async function BalanceSheetPage() {
           <Line label="Capital Ledger — Dairy venture only" value={formatRs(bs.capitalLedger)} indent />
           <Line label="Partner capital in the cash books before October 2026, not in the Capital Ledger" value={formatRs(bs.partnerCapitalNotInLedger)} indent />
           <Line label="Less: asset write-downs not yet charged to profit" value={formatRs(-bs.depreciationNotCharged)} indent />
-          <Line label={`Profit since ${bs.explain.booksStart ?? "the books start"} (cash basis)`} value={formatRs(bs.retainedEarnings)} indent />
+          <Line label={`Profit since ${startedOn ?? "the books start"} (cash basis)`} value={formatRs(bs.retainedEarnings)} indent />
           <Line label="Total Equity" value={formatRs(bs.totalEquity)} bold />
           <p className="text-xs text-neutral-500 mt-3">Profit comes from the P&amp;L: milk, animal and other income minus running costs. Capital spending and partner money are not in it. Partner money is treated as capital unless it is entered as a loan, which is shown under Liabilities.</p>
         </div>
@@ -75,7 +76,7 @@ export default async function BalanceSheetPage() {
         <Line label="Difference" value={formatRs(bs.difference)} bold />
         {!isBalanced && (
           <p className="text-xs text-amber-700 mt-2">
-            The difference is shown, not hidden. What is left after counting partner money as capital and the asset write-downs most likely comes from profit or loss before {bs.explain.booksStart ?? "the books start"}, which are not loaded yet.
+            The difference is shown, not hidden. What is left after counting partner money as capital and the asset write-downs most likely comes from profit or loss before {startedOn ?? "the books start"}, which are not loaded yet.
             {bs.unclassifiedNet !== 0 ? ` ${formatRs(Math.abs(bs.unclassifiedNet))} of cash entries are still waiting for a class.` : ""}
           </p>
         )}
@@ -94,7 +95,7 @@ export default async function BalanceSheetPage() {
           <ul className="text-xs text-neutral-600 mt-3 list-disc list-inside flex flex-col gap-1.5">
             <li><b>Depreciation:</b> the Assets list has already written assets down. That amount is now deducted from equity above; it has not been charged month by month to the P&amp;L.</li>
             <li><b>Partner money:</b> confirmed as capital, so what the Capital Ledger does not already hold is counted in equity above. From October 2026, partner money entered in the Cash Book appears in the Capital Ledger by itself.</li>
-            <li><b>Before the books start:</b> a negative difference here means the farm has less than its capital and profit say. That is consistent with losses before {bs.explain.booksStart ?? "the first entry"} (including 2023) that are not loaded. The bank book goes back to January 2023. Treat the figure as an estimate until that history is loaded.</li>
+            <li><b>Before the books start:</b> a negative difference here means the farm has less than its capital and profit say. That is consistent with losses before {startedOn ?? "the first entry"} (including 2023) that are not loaded. The bank book goes back to January 2023. Treat the figure as an estimate until that history is loaded.</li>
           </ul>
         </div>
       )}

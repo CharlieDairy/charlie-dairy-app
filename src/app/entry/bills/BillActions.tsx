@@ -1,5 +1,6 @@
 "use client";
 
+import DateInput from "@/components/DateInput";
 import { useState } from "react";
 import { useKeptForm } from "@/components/useKeptForm";
 import { deleteBill, updateBill, type FormState } from "./actions";
@@ -37,7 +38,7 @@ export default function BillActions({ bill }: { bill: { id: string; supplier: st
         <form method="post" onSubmit={saveAction} onReset={(e) => e.preventDefault()} className="grid gap-2 sm:grid-cols-2">
           <input type="hidden" name="id" value={bill.id} />
           <input name="supplier" aria-label="Supplier" required defaultValue={bill.supplier} className={BOX} />
-          <input name="date" aria-label="Date" type="date" required defaultValue={bill.date} className={BOX} />
+          <DateInput name="date" aria-label="Date" required defaultValue={bill.date} className={BOX} />
           <input name="amount" aria-label="Amount" type="number" step="0.01" min="0" required defaultValue={bill.amount} className={BOX} />
           <input name="description" aria-label="Description" defaultValue={bill.description ?? ""} placeholder="What it was for" className={BOX} />
           <button type="submit" disabled={saving} className="rounded-md bg-green-700 py-2 font-medium text-white disabled:opacity-60 sm:col-span-2">

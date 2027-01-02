@@ -4,7 +4,7 @@ import Link from "next/link";
 import DataTable, { type DataTableColumn } from "@/components/DataTable";
 import Badge from "@/components/Badge";
 import DeleteRowButton from "@/components/DeleteRowButton";
-import { formatRs } from "@/lib/format";
+import { formatRs, formatDate } from "@/lib/format";
 import { toggleVendorActive, deleteVendor } from "./actions";
 import type { VendorWithSpend } from "@/lib/reports/vendorLedger";
 
@@ -28,7 +28,7 @@ function avatarColor(name: string): string {
 }
 
 function fmtDate(d: Date | null): string {
-  return d ? new Date(d).toISOString().slice(0, 10) : "—";
+  return formatDate(d ? new Date(d) : null);
 }
 
 export default function VendorsTable({ rows }: { rows: VendorWithSpend[] }) {
