@@ -64,6 +64,16 @@ test("a partner outside the Dairy gets none of the new value; that share is divi
   assert.equal(lines[1].fatteningShare, 0.5);
 });
 
+test("balance to go is the named partner's capital less each Dairy partner's", () => {
+  const { lines } = revalue(
+    [entry("Abid", "Dairy", 600), entry("Farhan", "Dairy", 400), entry("Maaz", "Dairy", 650), entry("Hafiz", "Fattening", 200)],
+    new Date("2026-10-08T00:00:00Z"),
+    1000,
+    "Abid",
+  );
+  assert.deepEqual(lines.map((l) => [l.partner, l.balanceToGo]), [["Abid", null], ["Farhan", 200], ["Hafiz", null], ["Maaz", -50]]);
+});
+
 test("moving capital between ventures changes the columns but is not money put in or taken back", () => {
   const sheet = summariseByPartner([
     entry("Junaid", "Dairy", 500),

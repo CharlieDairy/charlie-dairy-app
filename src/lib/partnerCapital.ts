@@ -132,16 +132,20 @@ export function summariseByPartner(rows: CapitalRow[]): PartnerSummarySheet {
 }
 
 /** The owner's revaluation: capital paid in up to this day, against what the assets were then valued at. */
-export const VALUATION = { asAt: new Date("2026-10-08T00:00:00.000Z"), newAssetValue: 14_964_000 };
+export const VALUATION = { asAt: new Date("2026-10-08T00:00:00.000Z"), newAssetValue: 14_964_000, balanceAgainst: "Abid" };
 
-export type ValuationLine = { partner: string; fattening: number; fatteningShare: number; capital: number; oldShare: number; newShare: number; newValue: number };
+export type ValuationLine = {
+  partner: string; fattening: number; fatteningShare: number; capital: number; oldShare: number; newShare: number; newValue: number;
+  /** What this partner still has to put in to equal the partner measured against (below zero: already ahead). Null for that partner and for one outside the Dairy. */
+  balanceToGo: number | null;
+};
 
 /**
  * How the new asset value is shared. The partnership started on the Fattening money; the assets valued now belong to the
  * partners who went on into the Dairy. A partner who did not has no part of them, and that partner's share of the old
  * capital is divided equally among those who did.
  */
-export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number): { lines: ValuationLine[]; totals: Omit<ValuationLine, "partner"> } {
+export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number, balanceAgainst?: string): { lines: ValuationLine[]; totals: Omit<ValuationLine, "partner" | "balanceToGo"> } {
   const byPartner = new Map<string, { fattening: number; dairy: number; capital: number }>();
   for (const r of rows) {
     if (r.date > asAt) continue;
@@ -160,14 +164,17 @@ export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number): 
   const outside = capital - inDairy.reduce((n, [, s]) => n + s.capital, 0);
   const extra = capital && inDairy.length ? outside / capital / inDairy.length : 0;
 
+  const target = balanceAgainst ? byPartner.get(balanceAgainst)?.capital : undefined;
+
   const lines = all
     .map(([partner, s]) => {
       const oldShare = capital ? s.capital / capital : 0;
       const newShare = s.dairy > 0.5 ? oldShare + extra : 0;
-      return { partner, fattening: s.fattening, fatteningShare: fattening ? s.fattening / fattening : 0, capital: s.capital, oldShare, newShare, newValue: newShare * newAssetValue };
+      const balanceToGo = target !== undefined && partner !== balanceAgainst && s.dairy > 0.5 ? target - s.capital : null;
+      return { partner, fattening: s.fattening, fatteningShare: fattening ? s.fattening / fattening : 0, capital: s.capital, oldShare, newShare, newValue: newShare * newAssetValue, balanceToGo };
     })
     .sort((a, b) => a.partner.localeCompare(b.partner));
-  const sum = (key: Exclude<keyof ValuationLine, "partner">) => lines.reduce((n, l) => n + l[key], 0);
+  const sum = (key: Exclude<keyof ValuationLine, "partner" | "balanceToGo">) => lines.reduce((n, l) => n + l[key], 0);
   return {
     lines,
     totals: { fattening, fatteningShare: sum("fatteningShare"), capital, oldShare: sum("oldShare"), newShare: sum("newShare"), newValue: sum("newValue") },
