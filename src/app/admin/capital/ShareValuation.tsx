@@ -6,8 +6,8 @@ const amount = (n: number) => (Math.round(n) ? Math.round(n).toLocaleString("en-
 const percent = (n: number) => (n ? `${(n * 100).toFixed(2)}%` : "—");
 
 // nothing left to put in reads as 0; a dash is for a partner the measure does not apply to
-const toGo = (n: number | null) => (n === null ? "—" : (Math.round(n) || 0).toLocaleString("en-PK"));
-const toGoColour = (n: number | null) => (n === null || !Math.round(n) ? "" : n > 0 ? "text-red-600 font-semibold" : "text-green-700 font-semibold");
+export const toGo = (n: number | null) => (n === null ? "—" : (Math.round(n) || 0).toLocaleString("en-PK"));
+export const toGoColour = (n: number | null) => (n === null || !Math.round(n) ? "" : n > 0 ? "text-red-600 font-semibold" : "text-green-700 font-semibold");
 
 /** The owner's revaluation table: first split (Fattening), old valuation, balance to go, and each partner's part of the new asset value. */
 export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {

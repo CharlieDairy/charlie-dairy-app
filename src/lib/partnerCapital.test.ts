@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capitalFromCash, loansFrom, owedByLender, partnerName, revalue, summariseByPartner, ventureGroup, PARTNER_NOT_NAMED } from "./partnerCapital";
+import { capitalFromCash, loansFrom, owedByLender, partnerName, isVentureTransfer, revalue, summariseByPartner, PARTNER_NOT_NAMED } from "./partnerCapital";
 import { classifyCash, isPartnerMoney } from "./accounting/cashClass";
 import { LOAN_IN_CATEGORY, LOAN_OUT_CATEGORY } from "./money";
 
@@ -75,30 +75,26 @@ test("balance to go is the named partner's capital less each Dairy partner's", (
   assert.equal(lines[1].capital, 400);
 });
 
-test("moving capital between ventures changes the columns but is not money put in or taken back", () => {
+test("moving capital between ventures changes the columns but not the totals", () => {
   const sheet = summariseByPartner([
     entry("Junaid", "Dairy", 500),
-    entry("Junaid", "Fattening", 200, 0, "Venture transfer: Dairy to Fattening"),
-    entry("Junaid", "Dairy", 0, 200, "Venture transfer: Dairy to Fattening"),
+    entry("Junaid", "Fattening", 200, 0, "non transaction - adjustment entry for summary pivot"),
+    entry("Junaid", "Dairy", 0, 200, "non transaction - adjustment entry for summary pivot"),
   ]);
   assert.deepEqual(sheet.totals.byGroup, { Dairy: 300, Fattening: 200 });
-  assert.deepEqual([sheet.totals.putIn, sheet.totals.takenBack, sheet.totals.net], [500, 0, 500]);
+  assert.equal(sheet.totals.net, 500);
+  assert.equal(isVentureTransfer("non transaction - adjustment entry for summary pivot"), true);
+  assert.equal(isVentureTransfer("Capital - Phase 1"), false);
 });
 
-test("loan rounds and Phase 3 instalments share a column", () => {
-  assert.equal(ventureGroup("LOAN 23- 2"), "Loans");
-  assert.equal(ventureGroup("Phase 3.1"), "Phase 3");
-  assert.equal(ventureGroup("Dairy"), "Dairy");
-  assert.equal(ventureGroup(null), "Other");
-});
-
-test("the summary has one line per partner with net capital and share", () => {
-  const line = (partner: string, venture: string, credit: number, debit = 0) => ({
-    id: partner + venture + credit + debit, date: new Date(), partner, description: "", venture, credit, debit, cashEntryNo: null,
-  });
-  const sheet = summariseByPartner([line("Maaz", "Dairy", 100), line("Abid", "Dairy", 300), line("Abid", "LOAN 22", 200), line("Abid", "LOAN 22", 0, 200)]);
-  assert.deepEqual(sheet.groups, ["Dairy", "Loans"]);
-  assert.deepEqual(sheet.partners.map((p) => [p.partner, p.net, p.share]), [["Abid", 300, 0.75], ["Maaz", 100, 0.25]]);
-  assert.equal(sheet.partners[0].takenBack, 200);
-  assert.equal(sheet.totals.net, 400);
+test("the summary has one line per partner by name and one column per venture in the order they began", () => {
+  const sheet = summariseByPartner([
+    entry("Maaz", "LOAN_P", 100, 0, "", "2025-04-22"),
+    entry("Abid", "Dairy", 300, 0, "", "2022-02-08"),
+    entry("Abid", "LOAN 22", 200, 0, "", "2022-09-01"),
+    entry("Abid", "Fattening", 400, 0, "", "2021-02-09"),
+  ]);
+  assert.deepEqual(sheet.groups, ["Fattening", "Dairy", "LOAN 22", "LOAN_P"]);
+  assert.deepEqual(sheet.partners.map((p) => [p.partner, p.net, p.share]), [["Abid", 900, 0.9], ["Maaz", 100, 0.1]]);
+  assert.equal(sheet.totals.net, 1000);
 });

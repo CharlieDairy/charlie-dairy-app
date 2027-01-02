@@ -16,6 +16,7 @@ export type LedgerEntry = {
   venture: string | null;
   credit: number;
   debit: number;
+  balance: number;
   /** A Cash Book entry is changed in the Cash Book, not here. */
   cashEntryNo: number | null;
 };
@@ -54,11 +55,11 @@ function EditRow({ entry, colSpan, onDone }: { entry: LedgerEntry; colSpan: numb
             <input name="partner" list="capital-edit-partners" defaultValue={entry.partner} required className="border border-neutral-300 rounded px-2 py-1 text-sm" />
           </div>
           <div className="flex flex-col gap-0.5 flex-1 min-w-[140px]">
-            <label className="text-xs text-neutral-500">Description</label>
+            <label className="text-xs text-neutral-500">Comments</label>
             <input name="description" defaultValue={entry.description} required className="border border-neutral-300 rounded px-2 py-1 text-sm w-full" />
           </div>
           <div className="flex flex-col gap-0.5">
-            <label className="text-xs text-neutral-500">Venture</label>
+            <label className="text-xs text-neutral-500">Investment</label>
             <input name="venture" list="capital-edit-ventures" defaultValue={entry.venture ?? ""} className="border border-neutral-300 rounded px-2 py-1 text-sm" />
           </div>
           <div className="flex flex-col gap-0.5">
@@ -114,7 +115,7 @@ export default function CapitalLedgerTable({
 
   const own = entries.filter((e) => e.cashEntryNo === null);
   const allSelected = own.length > 0 && own.every((e) => selected.has(e.id));
-  const colSpan = isAdmin ? 8 : 7;
+  const colSpan = isAdmin ? 10 : 9;
 
   return (
     <div className="flex flex-col gap-3">
@@ -166,14 +167,10 @@ export default function CapitalLedgerTable({
         <table className="min-w-full text-sm">
           <thead className="bg-neutral-100">
             <tr>
-              {isAdmin && <th className="text-left px-3 py-2 w-8"></th>}
-              <th className="text-left px-3 py-2">Date</th>
-              <th className="text-left px-3 py-2">Partner</th>
-              <th className="text-left px-3 py-2">Description</th>
-              <th className="text-left px-3 py-2">Venture</th>
-              <th className="text-right px-3 py-2">Credit</th>
-              <th className="text-right px-3 py-2">Debit</th>
-              <th className="text-left px-3 py-2">Actions</th>
+              {isAdmin && <th className="px-3 py-2 w-8"></th>}
+              {["Date", "From/To", "Comments", "Collection", "Payments", "Balance", "Amount", "Investment", "Actions"].map((h) => (
+                <th key={h} className="px-3 py-2 text-center">{h}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -189,12 +186,14 @@ export default function CapitalLedgerTable({
                       )}
                     </td>
                   )}
-                  <td className="px-3 py-2">{e.date}</td>
-                  <td className="px-3 py-2">{e.partner}</td>
-                  <td className="px-3 py-2">{e.description}</td>
-                  <td className="px-3 py-2">{e.venture ?? "—"}</td>
-                  <td className="px-3 py-2 text-right">{e.credit ? formatRs(e.credit) : "—"}</td>
-                  <td className="px-3 py-2 text-right">{e.debit ? formatRs(e.debit) : "—"}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap">{e.date}</td>
+                  <td className="px-3 py-2 text-center">{e.partner}</td>
+                  <td className="px-3 py-2 text-center">{e.description}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap">{e.credit ? formatRs(e.credit) : "—"}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap">{e.debit ? formatRs(e.debit) : "—"}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap">{formatRs(e.balance)}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap font-medium">{formatRs(e.credit - e.debit)}</td>
+                  <td className="px-3 py-2 text-center whitespace-nowrap">{e.venture ?? "—"}</td>
                   <td className="px-3 py-2">
                     {e.cashEntryNo !== null ? (
                       <Link href="/admin/reports/cash-register?mode=ALL" className="text-green-700 underline whitespace-nowrap">

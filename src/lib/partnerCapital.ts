@@ -80,53 +80,42 @@ export function owedByLender(rows: LoanRow[]): { lender: string; owed: number }[
   return [...owed].map(([lender, n]) => ({ lender, owed: n })).sort((a, b) => b.owed - a.owed || a.lender.localeCompare(b.lender));
 }
 
-/** The loan rounds share one column, as do the Phase 3 instalments; every other venture has its own. */
-export function ventureGroup(venture: string | null): string {
-  const v = venture?.trim() ?? "";
-  if (/^loan/i.test(v)) return "Loans";
-  if (/^phase\s*3/i.test(v)) return "Phase 3";
-  return v || "Other";
-}
-
-const GROUP_ORDER = ["Dairy", "Phase 3", "Fattening", "Loans"];
-
-type Sums = { byGroup: Record<string, number>; putIn: number; takenBack: number; net: number };
+type Sums = { byGroup: Record<string, number>; net: number };
 export type PartnerSummarySheet = {
   groups: string[];
   partners: (Sums & { partner: string; share: number })[];
   totals: Sums;
 };
 
-const noSums = (): Sums => ({ byGroup: {}, putIn: 0, takenBack: 0, net: 0 });
+const noSums = (): Sums => ({ byGroup: {}, net: 0 });
+const ventureName = (venture: string | null): string => venture?.trim() || "Other";
 
 /** An entry that only moves a partner's capital from one venture to another: no money went in or out. */
-export const isVentureTransfer = (description: string): boolean => /^venture transfer/i.test(description.trim());
+export const isVentureTransfer = (description: string): boolean => /^(venture transfer|non transaction - adjustment)/i.test(description.trim());
 
-/** The summary sheet: one line per partner, largest capital first. */
+/**
+ * The summary sheet, laid out as the owner's pivot: one line per partner by name, one column per venture in the order
+ * the ventures began, and each partner's net capital and share.
+ */
 export function summariseByPartner(rows: CapitalRow[]): PartnerSummarySheet {
   const byPartner = new Map<string, Sums>();
   const totals = noSums();
-  const groups = new Set<string>();
+  const began = new Map<string, number>();
   for (const r of rows) {
-    const group = ventureGroup(r.venture);
-    groups.add(group);
+    const group = ventureName(r.venture);
+    began.set(group, Math.min(began.get(group) ?? Infinity, r.date.getTime()));
     const sums = byPartner.get(r.partner) ?? noSums();
     byPartner.set(r.partner, sums);
     for (const s of [sums, totals]) {
       s.byGroup[group] = (s.byGroup[group] ?? 0) + r.credit - r.debit;
-      if (!isVentureTransfer(r.description)) {
-        s.putIn += r.credit;
-        s.takenBack += r.debit;
-      }
       s.net += r.credit - r.debit;
     }
   }
-  const rank = (g: string) => (GROUP_ORDER.indexOf(g) + 1) || GROUP_ORDER.length + 1;
   return {
-    groups: [...groups].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)),
+    groups: [...began].sort(([a, x], [b, y]) => x - y || a.localeCompare(b)).map(([g]) => g),
     partners: [...byPartner]
       .map(([partner, s]) => ({ partner, ...s, share: totals.net ? s.net / totals.net : 0 }))
-      .sort((a, b) => b.net - a.net || a.partner.localeCompare(b.partner)),
+      .sort((a, b) => a.partner.localeCompare(b.partner)),
     totals,
   };
 }
@@ -155,7 +144,7 @@ export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number, b
     const s = byPartner.get(r.partner) ?? { fattening: 0, dairy: 0, capital: 0 };
     byPartner.set(r.partner, s);
     const net = r.credit - r.debit;
-    const group = ventureGroup(r.venture);
+    const group = ventureName(r.venture);
     if (group === "Fattening") s.fattening += net;
     if (group === "Dairy") s.dairy += net;
     s.capital += net;

@@ -8,7 +8,7 @@ import PartnerSummary from "./PartnerSummary";
 import PartnerLoans from "./PartnerLoans";
 import ShareValuation from "./ShareValuation";
 import PrintButton from "@/app/admin/reports/milk-sales/PrintButton";
-import { isVentureTransfer, summariseByPartner } from "@/lib/partnerCapital";
+import { VALUATION, isVentureTransfer, revalue, summariseByPartner } from "@/lib/partnerCapital";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 
 export default async function CapitalAdminPage({
@@ -26,6 +26,18 @@ export default async function CapitalAdminPage({
   // the summary always shows every partner; picking one narrows the totals and the entries below it
   const entries = partnerFilter ? inVenture.filter((e) => e.partner === partnerFilter) : inVenture;
   const sheet = summariseByPartner(inVenture);
+  const balanceToGo = ventureFilter
+    ? undefined
+    : new Map(revalue(all, VALUATION.asAt, VALUATION.newAssetValue, VALUATION.balanceAgainst).lines.map((l) => [l.partner, l.balanceToGo]));
+  // the capital sheet's running balance, over the entries shown
+  const ledger = entries.reduce<{ balance: number; rows: ((typeof entries)[number] & { balance: number })[] }>(
+    (sum, e) => {
+      const balance = sum.balance + e.credit - e.debit;
+      sum.rows.push({ ...e, balance });
+      return { balance, rows: sum.rows };
+    },
+    { balance: 0, rows: [] },
+  ).rows;
   const ventures = [...new Set(all.map((e) => e.venture).filter((v): v is string => !!v))].sort();
   const partners = [...new Set(all.map((e) => e.partner))].sort();
 
@@ -62,7 +74,7 @@ export default async function CapitalAdminPage({
           </h2>
           <PrintButton />
         </div>
-        <PartnerSummary sheet={sheet} venture={ventureFilter} />
+        <PartnerSummary sheet={sheet} venture={ventureFilter} balanceToGo={balanceToGo} />
         <p className="text-xs text-neutral-500 print:hidden">Press a partner&apos;s name to see their entries.</p>
       </div>
 
@@ -80,8 +92,8 @@ export default async function CapitalAdminPage({
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Entries" value={entries.length.toLocaleString()} />
-        <StatCard label="Total Credit (in)" value={formatRs(totalCredit)} />
-        <StatCard label="Total Debit (out)" value={formatRs(totalDebit)} />
+        <StatCard label="Total Collection" value={formatRs(totalCredit)} />
+        <StatCard label="Total Payments" value={formatRs(totalDebit)} />
         <StatCard label={`Capital Ledger Total${ventureFilter ? ` — ${ventureFilter}` : ""}`} value={formatRs(net)} />
       </div>
 
@@ -101,7 +113,7 @@ export default async function CapitalAdminPage({
       </div>
 
       <CapitalLedgerTable
-        entries={entries.map((e) => ({
+        entries={ledger.map((e) => ({
           id: e.id,
           date: e.date.toISOString().slice(0, 10),
           partner: e.partner,
@@ -109,6 +121,7 @@ export default async function CapitalAdminPage({
           venture: e.venture,
           credit: e.credit,
           debit: e.debit,
+          balance: e.balance,
           cashEntryNo: e.cashEntryNo,
         }))}
         partners={partners}
