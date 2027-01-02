@@ -4,6 +4,7 @@ import { formatRs } from "@/lib/format";
 import StatCard from "@/components/StatCard";
 import TrendStat from "@/components/TrendStat";
 import EmployeeActiveToggle from "./EmployeeActiveToggle";
+import SalaryLedger from "./SalaryLedger";
 
 export default async function TeamPage() {
   const [overview, employees] = await Promise.all([getTeamOverview(), getEmployeeList()]);
@@ -73,6 +74,8 @@ export default async function TeamPage() {
           </tbody>
         </table>
       </div>
+
+      <SalaryLedger />
     </div>
   );
 }

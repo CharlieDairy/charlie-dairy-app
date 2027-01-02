@@ -25,3 +25,6 @@ export function formatDateTime(value: Date | string): string {
 
 /** For text already written with YYYY-MM-DD in it: stored findings and summaries, generated sentences. */
 export const datesAsDMY = (text: string): string => text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$3/$2/$1");
+
+/** "2027-01" as "January 2027". */
+export const formatMonth = (month: string): string => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });

@@ -9,7 +9,7 @@ import { submitMoney, type FormState } from "./actions";
 import type { MoneyOptions } from "./loadMoneyOptions";
 
 /** What a link from another screen has already chosen. */
-export type MoneyStart = { purpose?: MoneyPurpose; customer?: string; employeeId?: string; billId?: string };
+export type MoneyStart = { purpose?: MoneyPurpose; customer?: string; employeeId?: string; billId?: string; forMonth?: string; amount?: number; party?: string };
 
 type Props = MoneyOptions & {
   /** Cash In or Cash Out, as pressed in the Cash Book */
@@ -53,7 +53,9 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
   };
   const canPayLater = purpose === "feed" || purpose === "vet" || purpose === "expense";
   const picked = purpose === "feed" ? deliveries.find((d) => d.id === delivery) : undefined;
-  const startAmount = purpose === "bill" ? startBill?.left : purpose === "salary" ? startSalary : undefined;
+  // a link from Bills to Pay says how much is still owed, and for which month or to whom
+  const asked = purpose === start?.purpose ? start : undefined;
+  const startAmount = asked?.amount ?? (purpose === "bill" ? startBill?.left : purpose === "salary" ? startSalary : undefined);
 
   return (
     <form
@@ -107,7 +109,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
 
             {PARTNER_PURPOSES.includes(purpose) && (
               <Field id="party" label="Partner">
-                <input id="party" name="party" list="partner-options" required className={BOX} />
+                <input id="party" name="party" list="partner-options" required defaultValue={asked?.party ?? ""} className={BOX} />
                 <datalist id="partner-options">
                   {partnerNames.map((n) => <option key={n} value={n} />)}
                 </datalist>
@@ -180,7 +182,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
                     {employees.map((e) => <option key={e.id} value={e.id}>{e.name}{e.monthlySalary ? ` (${rs(e.monthlySalary)} a month)` : ""}</option>)}
                   </select>
                 </Field>
-                <Field id="forMonth" label="For month (optional)"><input id="forMonth" name="forMonth" type="month" className={BOX} /></Field>
+                <Field id="forMonth" label="For month (optional)"><input id="forMonth" name="forMonth" type="month" defaultValue={asked?.forMonth ?? ""} className={BOX} /></Field>
               </>
             )}
 

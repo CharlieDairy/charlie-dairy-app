@@ -1,58 +1,209 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { getLiveUser } from "@/lib/access";
-import { formatRs, formatDate } from "@/lib/format";
+import { getLiveUser, seesEverything } from "@/lib/access";
+import { seesPartners } from "@/lib/modules";
+import { formatRs, formatDate, formatMonth } from "@/lib/format";
 import { billRemaining } from "@/lib/money";
+import { AGRI_RENT, rentSchedule, rentBillId, rentMonths } from "@/lib/agriLand";
 import { raiseDueRent } from "@/lib/agriLandData";
+import { byMonth, commitments, type Commitment } from "@/lib/commitments";
+import { farmDateKey } from "@/lib/reports/dashboardMetrics";
+import { getPartnerLoans } from "@/lib/reports/partnerCapital";
+import { owedByLender } from "@/lib/partnerCapital";
 import BillActions from "./BillActions";
 
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+const CELL = "px-3 py-2 text-center";
+const amount = (n: number) => (n ? Math.round(n).toLocaleString("en-PK") : "—");
+const sum = (rows: { left: number }[]) => rows.reduce((n, r) => n + r.left, 0);
+
+function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+      <table className="w-full text-sm">
+        <thead className="bg-neutral-100">
+          <tr>{head.map((h) => <th key={h} className={CELL}>{h}</th>)}</tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function Lines({ lines, showMonth }: { lines: Commitment[]; showMonth?: boolean }) {
+  return (
+    <Table head={[...(showMonth ? ["Month"] : []), "What", "Who", "Amount (Rs)", "Paid (Rs)", "Balance (Rs)", "Pay"]}>
+      {lines.map((l, i) => (
+        <tr key={i} className="border-t border-neutral-100">
+          {showMonth && <td className={`${CELL} whitespace-nowrap`}>{formatMonth(l.month)}</td>}
+          <td className={CELL}>{l.kind}</td>
+          <td className={CELL}>{l.who}</td>
+          <td className={CELL}>{amount(l.committed)}</td>
+          <td className={CELL}>{amount(l.paid)}</td>
+          <td className={`${CELL} font-semibold`}>{amount(l.left)}</td>
+          <td className={CELL}>
+            {l.left === 0 ? <span className="text-green-700">Paid</span> : l.pay ? <Link href={l.pay} className="link-btn link-btn-primary">Pay</Link> : "—"}
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
 
 export default async function BillsPage() {
   const user = await getLiveUser();
   if (!user) return null; // the layout already shows the blocked-account message
   await raiseDueRent();
 
-  const bills = (await prisma.pendingBill.findMany({ include: { payments: { select: { amountOut: true } } }, orderBy: { date: "asc" } }))
-    .map((b) => ({ ...b, left: billRemaining(b.amount, b.payments) }));
-  const unpaid = bills.filter((b) => b.left > 0);
-  const paid = bills.filter((b) => b.left === 0).reverse().slice(0, 20);
-  const owed = unpaid.reduce((n, b) => n + b.left, 0);
+  const today = farmDateKey();
+  const thisMonth = today.slice(0, 7);
+  const salaries = seesEverything(user);
+  const partners = seesPartners(user.role);
+  const [all, staff, loanRows] = await Promise.all([
+    prisma.pendingBill.findMany({ include: { payments: { select: { amountOut: true } } }, orderBy: { date: "asc" } }),
+    salaries
+      ? prisma.employee.findMany({ where: { active: true }, select: { id: true, name: true, monthlySalary: true, salaryPayments: { select: { amount: true, forMonth: true, date: true }, orderBy: { date: "asc" } } } })
+      : [],
+    partners ? getPartnerLoans({ otherBooks: user.role === "ADMIN" }) : [],
+  ]);
+
+  // the land rent has its own months; every other bill is listed as it is
+  const rentIds = new Set(rentMonths().map(rentBillId));
+  const otherBills = all.filter((b) => !rentIds.has(b.id));
+  const lines = commitments({
+    staff: staff.map((s) => ({ ...s, payments: s.salaryPayments })),
+    rent: rentSchedule(all.filter((b) => rentIds.has(b.id)), today),
+    bills: otherBills,
+    today,
+  });
+  const current = lines.filter((l) => l.month === thisMonth);
+  const earlier = lines.filter((l) => l.month < thisMonth && l.left > 0);
+  const months = byMonth(lines, thisMonth);
+  const loans = owedByLender(loanRows).filter((l) => l.owed > 0);
+  const loanTotal = loans.reduce((n, l) => n + l.owed, 0);
+
+  const withLeft = all.map((b) => ({ ...b, left: billRemaining(b.amount, b.payments) }));
+  const unpaid = withLeft.filter((b) => b.left > 0 && !rentIds.has(b.id));
+  const paid = withLeft.filter((b) => b.left === 0).reverse().slice(0, 20);
+
+  const cards: [string, number][] = [
+    [`${formatMonth(thisMonth)} still to pay`, sum(current)],
+    ["Unpaid from earlier months", sum(earlier)],
+    ["Total of both", sum(current) + sum(earlier)],
+    ...(partners ? [["Partner loans to repay", loanTotal] as [string, number]] : []),
+  ];
 
   return (
-    <div className="flex flex-col gap-4 max-w-2xl">
+    <div className="flex flex-col gap-6 max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Bills to Pay</h1>
-          <p className="text-sm text-neutral-500">{unpaid.length ? `${formatRs(owed)} still owed` : "Nothing is owed."}</p>
+          <p className="text-sm text-neutral-500">What is committed, month by month. Pay opens the Cash Book with the entry filled in.</p>
         </div>
-        <Link href="/admin/reports/cash-register?add=out" className="link-btn link-btn-primary">+ Cash Out</Link>
+        <div className="flex gap-2">
+          <Link href="/admin/reports/cash-register" className="link-btn">Cash Book</Link>
+          <Link href="/admin/reports/cash-register?add=out" className="link-btn link-btn-primary">+ Cash Out</Link>
+        </div>
       </div>
 
-      {unpaid.length === 0 && (
-        <p className="rounded-lg border border-neutral-200 bg-white p-4 text-sm text-neutral-600">
-          When something is bought and not paid for, press Cash Out in the Cash Book, choose &quot;Not paid yet&quot; and it appears here.
-        </p>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {cards.map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-neutral-200 bg-white p-3 text-center">
+            <div className="text-xs text-neutral-500">{label}</div>
+            <div className="mt-1 text-lg font-semibold text-neutral-900">{formatRs(value)}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h2 className="font-semibold text-neutral-900">To pay this month: {formatMonth(thisMonth)}</h2>
+        {current.length ? <Lines lines={current} /> : <p className="text-sm text-neutral-600">Nothing is committed for this month.</p>}
+        {salaries && <p className="text-xs text-neutral-500">A month&apos;s salary falls due at the end of that month.</p>}
+      </div>
+
+      {earlier.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="font-semibold text-neutral-900">Unpaid from earlier months</h2>
+          <Lines lines={earlier} showMonth />
+        </div>
       )}
 
-      {unpaid.map((b) => (
-        <div key={b.id} className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-neutral-900">{b.supplier}</p>
-              <p className="text-sm text-neutral-600">{formatDate(b.date)}{b.description ? ` · ${b.description}` : ""}</p>
-              {b.left < b.amount && <p className="text-xs text-neutral-500">{formatRs(b.amount - b.left)} of {formatRs(b.amount)} paid</p>}
-            </div>
-            <p className="text-lg font-semibold text-neutral-900">{formatRs(b.left)}</p>
-          </div>
-          <Link href={`/admin/reports/cash-register?bill=${b.id}`} className="link-btn link-btn-primary w-fit">Pay</Link>
-          <BillActions bill={{ id: b.id, supplier: b.supplier, date: dayKey(b.date), amount: b.amount, description: b.description }} />
+      {loans.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="font-semibold text-neutral-900">Loans from partners (no repayment date set)</h2>
+          <Table head={["Partner", "Still owed (Rs)", "Repay"]}>
+            {loans.map((l) => (
+              <tr key={l.lender} className="border-t border-neutral-100">
+                <td className={CELL}>{l.lender}</td>
+                <td className={`${CELL} font-semibold`}>{amount(l.owed)}</td>
+                <td className={CELL}>
+                  <Link href={`/admin/reports/cash-register?add=out&for=loanOut&party=${encodeURIComponent(l.lender)}&amount=${Math.round(l.owed)}`} className="link-btn">Repay</Link>
+                </td>
+              </tr>
+            ))}
+          </Table>
         </div>
-      ))}
+      )}
+
+      <div className="flex flex-col gap-2">
+        <h2 className="font-semibold text-neutral-900">Commitments month by month</h2>
+        <Table head={["Month", ...(salaries ? ["Salaries (Rs)"] : []), "Land rent (Rs)", "Other bills (Rs)", "To pay (Rs)", "Paid from Cash Book (Rs)", "Balance (Rs)"]}>
+          {months.map((m) => (
+            <tr key={m.month} className={`border-t border-neutral-100 ${m.month === thisMonth ? "bg-green-50" : ""}`}>
+              <td className={`${CELL} whitespace-nowrap`}>{formatMonth(m.month)}</td>
+              {salaries && <td className={CELL}>{amount(m.salary)}</td>}
+              <td className={CELL}>{amount(m.rent)}</td>
+              <td className={CELL}>{amount(m.bills)}</td>
+              <td className={CELL}>{amount(m.committed)}</td>
+              <td className={CELL}>{amount(m.paid)}</td>
+              <td className={`${CELL} font-semibold`}>{amount(m.left)}</td>
+            </tr>
+          ))}
+          <tr className="border-t-2 border-neutral-300 font-semibold">
+            <td className={CELL}>Total</td>
+            {salaries && <td className={CELL}>{amount(months.reduce((n, m) => n + m.salary, 0))}</td>}
+            <td className={CELL}>{amount(months.reduce((n, m) => n + m.rent, 0))}</td>
+            <td className={CELL}>{amount(months.reduce((n, m) => n + m.bills, 0))}</td>
+            <td className={CELL}>{amount(months.reduce((n, m) => n + m.committed, 0))}</td>
+            <td className={CELL}>{amount(months.reduce((n, m) => n + m.paid, 0))}</td>
+            <td className={CELL}>{amount(sum(months))}</td>
+          </tr>
+          {loanTotal > 0 && (
+            <tr className="border-t border-neutral-100 font-semibold">
+              <td className={CELL} colSpan={salaries ? 6 : 5}>Balance including partner loans</td>
+              <td className={CELL}>{amount(sum(months) + loanTotal)}</td>
+            </tr>
+          )}
+        </Table>
+        <p className="text-xs text-neutral-500">
+          {salaries && "Salaries at today's monthly rates, counted from October 2026. "}
+          Land rent: {formatRs(AGRI_RENT.amount)} a month to {formatMonth(AGRI_RENT.last)}.
+        </p>
+      </div>
+
+      {unpaid.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-semibold text-neutral-900">Bills bought on credit</h2>
+          {unpaid.map((b) => (
+            <div key={b.id} className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-neutral-900">{b.supplier}</p>
+                  <p className="text-sm text-neutral-600">{formatDate(b.date)}{b.description ? ` · ${b.description}` : ""}</p>
+                  {b.left < b.amount && <p className="text-xs text-neutral-500">{formatRs(b.amount - b.left)} of {formatRs(b.amount)} paid</p>}
+                </div>
+                <p className="text-lg font-semibold text-neutral-900">{formatRs(b.left)}</p>
+              </div>
+              <Link href={`/admin/reports/cash-register?bill=${b.id}`} className="link-btn link-btn-primary w-fit">Pay</Link>
+              <BillActions bill={{ id: b.id, supplier: b.supplier, date: dayKey(b.date), amount: b.amount, description: b.description }} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {paid.length > 0 && (
         <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          <h2 className="mb-2 font-semibold text-neutral-900">Paid</h2>
+          <h2 className="mb-2 font-semibold text-neutral-900">Bills paid</h2>
           <ul className="flex flex-col divide-y divide-neutral-100 text-sm">
             {paid.map((b) => (
               <li key={b.id} className="flex justify-between gap-2 py-1.5">

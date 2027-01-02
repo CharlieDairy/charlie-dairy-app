@@ -113,8 +113,8 @@ function BookTable({ title, note, rows, total }: { title: string; note: string; 
 export default async function CashRegisterPage({
   searchParams,
 }: {
-  /** add, for, customer, employee and bill: another screen asking for the money form with something already chosen */
-  searchParams: Promise<{ period?: string; from?: string; to?: string; mode?: string; book?: string; add?: string; for?: string; customer?: string; employee?: string; bill?: string }>;
+  /** add, for, customer, employee, bill, month, amount and party: another screen asking for the money form with something already chosen */
+  searchParams: Promise<{ period?: string; from?: string; to?: string; mode?: string; book?: string; add?: string; for?: string; customer?: string; employee?: string; bill?: string; month?: string; amount?: string; party?: string }>;
 }) {
   const params = await searchParams;
   const { period, from, to } = await resolvePeriod(params, "month");
@@ -138,6 +138,7 @@ export default async function CashRegisterPage({
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Cash Book</h1>
           <p className="text-sm text-neutral-500">Choose a book to open.</p>
+          <Link href="/entry/bills" className="link-btn mt-2">Bills to Pay</Link>
         </div>
         <BookTable title="In the accounts" note="These feed Profit and Loss and the Balance Sheet." rows={accounts.books} total={accounts.both} />
         {books.length > 0 && <BookTable title="Other books" note="Kept on their own, not counted in the accounts. Only the Admin sees them." rows={books} />}
@@ -219,7 +220,7 @@ export default async function CashRegisterPage({
         options: moneyOptions,
         defaultMode: mode === "BANK" ? ("BANK" as const) : ("CASH" as const),
         open: addOpen,
-        start: { purpose, customer: params.customer, employeeId: params.employee, billId: params.bill },
+        start: { purpose, customer: params.customer, employeeId: params.employee, billId: params.bill, forMonth: params.month, amount: Number(params.amount) || undefined, party: params.party },
       }
     : undefined;
 
@@ -285,7 +286,10 @@ export default async function CashRegisterPage({
           <h1 className="text-2xl font-semibold text-neutral-900">Cash Book{partners ? `: ${mode === "CASH" ? "Petty cash" : mode === "BANK" ? "Bank" : "Petty cash + Bank"}` : ""}</h1>
           <p className="text-sm text-neutral-500">{partners ? "Every cash and bank transaction, who recorded it and when." : "Every petty cash transaction, who recorded it and when."}</p>
         </div>
-        {partners && back}
+        <div className="flex flex-wrap gap-2">
+          {money && <Link href="/entry/bills" className="link-btn">Bills to Pay</Link>}
+          {partners && back}
+        </div>
       </div>
       <PeriodBar period={period} from={from} to={to} extraParams={{ mode }} />
 
