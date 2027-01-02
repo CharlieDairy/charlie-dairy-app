@@ -6,10 +6,9 @@ import { formatRs, formatDate, formatMonth } from "@/lib/format";
 import { billRemaining } from "@/lib/money";
 import { AGRI_RENT, rentSchedule, rentBillId, rentMonths } from "@/lib/agriLand";
 import { raiseDueRent } from "@/lib/agriLandData";
-import { byMonth, commitments, monthSummary, type Commitment, type Totals } from "@/lib/commitments";
+import { LOAN_DUE, byMonth, commitments, monthSummary, splitLoans, type Commitment, type Totals } from "@/lib/commitments";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
 import { getPartnerLoans } from "@/lib/reports/partnerCapital";
-import { owedByLender } from "@/lib/partnerCapital";
 import BillActions from "./BillActions";
 import MonthPicker from "./MonthPicker";
 
@@ -37,7 +36,10 @@ function Lines({ lines, showMonth }: { lines: Commitment[]; showMonth?: boolean 
       {lines.map((l, i) => (
         <tr key={i} className="border-t border-neutral-100">
           {showMonth && <td className={`${CELL} whitespace-nowrap`}>{formatMonth(l.month)}</td>}
-          <td className={CELL}>{l.kind}</td>
+          <td className={CELL}>
+            {l.kind}
+            {l.due && <div className="text-xs text-neutral-500">due {formatDate(l.due)}</div>}
+          </td>
           <td className={CELL}>{l.who}</td>
           <td className={CELL}>{amount(l.committed)}</td>
           <td className={CELL}>{amount(l.paid)}</td>
@@ -87,6 +89,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     staff: staff.map((s) => ({ ...s, payments: s.salaryPayments })),
     rent: rentSchedule(all.filter((b) => rentIds.has(b.id)), today),
     bills: otherBills,
+    loans: loanRows,
     today,
   });
   const options = [
@@ -101,11 +104,9 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const earlier = oneMonth ? lines.filter((l) => l.month < selected && l.left > 0) : [];
   const months = byMonth(lines, thisMonth);
 
-  // partner loans have no month: what is still owed is the same whichever month is chosen
-  const loans = owedByLender(loanRows).filter((l) => l.owed > 0);
-  const owing = new Set(loans.map((l) => l.lender));
-  const lent = loanRows.filter((r) => owing.has(r.lender));
-  const loanTotals: Totals = { committed: lent.reduce((n, r) => n + r.lent, 0), paid: lent.reduce((n, r) => n + r.repaid, 0), left: loans.reduce((n, l) => n + l.owed, 0) };
+  // loans taken since the repayment date was agreed have no month yet: the same whichever month is chosen
+  const loans = splitLoans(loanRows).undated;
+  const loanTotals: Totals = { committed: loans.reduce((n, l) => n + l.lent, 0), paid: loans.reduce((n, l) => n + l.paid, 0), left: loans.reduce((n, l) => n + l.owed, 0) };
   const loanTotal = loanTotals.left;
   const everything: Totals = {
     committed: summary.total.committed + summary.earlier + loanTotals.committed,
@@ -136,6 +137,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <Table head={["Commitment", "To pay (Rs)", "Paid (Rs)", "Balance (Rs)"]}>
           {salaries && <SummaryRow label="Salaries" totals={summary.salary} />}
           <SummaryRow label="Land rent" totals={summary.rent} />
+          {partners && <SummaryRow label={`Partner loans (due ${formatDate(LOAN_DUE.date)})`} totals={summary.loans} />}
           <SummaryRow label="Other bills" totals={summary.bills} />
           <SummaryRow label={oneMonth ? `${title} total` : "All months total"} totals={summary.total} strong />
           {summary.earlier > 0 && <SummaryRow label="Unpaid from earlier months" totals={{ committed: summary.earlier, paid: 0, left: summary.earlier }} />}
@@ -181,12 +183,13 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
 
       <div className="flex flex-col gap-2">
         <h2 className="font-semibold text-neutral-900">Commitments month by month</h2>
-        <Table head={["Month", ...(salaries ? ["Salaries (Rs)"] : []), "Land rent (Rs)", "Other bills (Rs)", "To pay (Rs)", "Paid from Cash Book (Rs)", "Balance (Rs)"]}>
+        <Table head={["Month", ...(salaries ? ["Salaries (Rs)"] : []), "Land rent (Rs)", ...(partners ? ["Partner loans (Rs)"] : []), "Other bills (Rs)", "To pay (Rs)", "Paid from Cash Book (Rs)", "Balance (Rs)"]}>
           {months.map((m) => (
             <tr key={m.month} className={`border-t border-neutral-100 ${m.month === selected ? "bg-green-50" : ""}`}>
               <td className={`${CELL} whitespace-nowrap`}><Link href={`/entry/bills?month=${m.month}`} className="text-primary underline">{formatMonth(m.month)}</Link></td>
               {salaries && <td className={CELL}>{amount(m.salary)}</td>}
               <td className={CELL}>{amount(m.rent)}</td>
+              {partners && <td className={CELL}>{amount(m.loans)}</td>}
               <td className={CELL}>{amount(m.bills)}</td>
               <td className={CELL}>{amount(m.committed)}</td>
               <td className={CELL}>{amount(m.paid)}</td>
@@ -197,6 +200,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
             <td className={CELL}>Total</td>
             {salaries && <td className={CELL}>{amount(months.reduce((n, m) => n + m.salary, 0))}</td>}
             <td className={CELL}>{amount(months.reduce((n, m) => n + m.rent, 0))}</td>
+            {partners && <td className={CELL}>{amount(months.reduce((n, m) => n + m.loans, 0))}</td>}
             <td className={CELL}>{amount(months.reduce((n, m) => n + m.bills, 0))}</td>
             <td className={CELL}>{amount(months.reduce((n, m) => n + m.committed, 0))}</td>
             <td className={CELL}>{amount(months.reduce((n, m) => n + m.paid, 0))}</td>
@@ -204,7 +208,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
           </tr>
           {loanTotal > 0 && (
             <tr className="border-t border-neutral-100 font-semibold">
-              <td className={CELL} colSpan={salaries ? 6 : 5}>Balance including partner loans</td>
+              <td className={CELL} colSpan={5 + (salaries ? 1 : 0) + (partners ? 1 : 0)}>Balance including loans with no date</td>
               <td className={CELL}>{amount(sum(months) + loanTotal)}</td>
             </tr>
           )}

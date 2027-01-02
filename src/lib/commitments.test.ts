@@ -1,10 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byMonth, commitments, monthSummary } from "./commitments";
+import { byMonth, commitments, monthSummary, splitLoans } from "./commitments";
 import { rentSchedule } from "./agriLand";
 import { salaryPaidByMonth } from "./salaries";
 
 const on = (d: string) => new Date(`${d}T00:00:00.000Z`);
+
+test("partner loans fall due at the end of January; a later loan has no date", () => {
+  const rows = [
+    { lender: "Junaid", date: on("2026-11-02"), lent: 900_000, repaid: 0 },
+    { lender: "Junaid", date: on("2027-01-20"), lent: 0, repaid: 950_000 },
+    { lender: "Junaid", date: on("2027-02-01"), lent: 200_000, repaid: 0 },
+  ];
+  const { due, undated } = splitLoans(rows);
+  assert.deepEqual(due, [{ lender: "Junaid", lent: 900_000, paid: 900_000 }]);
+  assert.deepEqual(undated, [{ lender: "Junaid", lent: 200_000, paid: 50_000, owed: 150_000 }]);
+  const lines = commitments({ staff: [], rent: [], bills: [], loans: rows.slice(0, 1), today: "2027-01-02" });
+  assert.deepEqual(lines.map((l) => [l.month, l.kind, l.who, l.left, l.due, l.pay !== null]), [["2027-01", "Loan repayment", "Junaid", 900_000, "2027-01-31", true]]);
+});
 
 test("more than a month's salary in one payment goes to the earliest month still short", () => {
   // "salary Nov 60k and 15k from pending salary of Oct, now 45k still pending"
@@ -30,7 +43,7 @@ test("lines and months: salaries, rent and bills, with a Cash Book link only for
   assert.equal(lines.find((l) => l.month === "2027-02" && l.kind === "Salary")!.pay, null);
   const months = byMonth(lines, "2027-01");
   assert.equal(months[0].month, "2026-10");
-  assert.deepEqual(months.find((m) => m.month === "2027-01"), { month: "2027-01", salary: 60_000, rent: 56_000, bills: 5_000, committed: 121_000, paid: 5_000, left: 116_000 });
+  assert.deepEqual(months.find((m) => m.month === "2027-01"), { month: "2027-01", salary: 60_000, rent: 56_000, loans: 0, bills: 5_000, committed: 121_000, paid: 5_000, left: 116_000 });
   const january2027 = monthSummary(lines, "2027-01");
   assert.deepEqual(january2027.total, { committed: 121_000, paid: 5_000, left: 116_000 });
   assert.deepEqual(january2027.rent, { committed: 56_000, paid: 0, left: 56_000 });
