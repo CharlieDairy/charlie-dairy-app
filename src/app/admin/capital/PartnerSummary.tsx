@@ -6,7 +6,7 @@ const num = (n: number) => (Math.round(n) === 0 ? "—" : Math.round(n).toLocale
 const TH = "px-3 py-2 text-center font-semibold";
 const TD = "px-3 py-2 text-center tabular-nums whitespace-nowrap";
 
-/** One line per partner: net capital in each venture, then put in, taken back, net and share of the whole. */
+/** One line per partner: net capital in each venture, then gross investment, adjustment, net and share of the whole. */
 export default function PartnerSummary({ sheet, venture }: { sheet: PartnerSummarySheet; venture?: string }) {
   const { groups, partners, totals } = sheet;
   const href = (partner: string) =>
@@ -21,8 +21,8 @@ export default function PartnerSummary({ sheet, venture }: { sheet: PartnerSumma
           <tr>
             <th className={TH}>Partner</th>
             {columns.map((g) => <th key={g} className={TH}>{g}</th>)}
-            <th className={TH}>Put in</th>
-            <th className={TH}>Taken back</th>
+            <th className={TH}>Gross investment</th>
+            <th className={TH}>Adjustment</th>
             <th className={TH}>Net capital (Rs)</th>
             <th className={TH}>Share</th>
           </tr>
