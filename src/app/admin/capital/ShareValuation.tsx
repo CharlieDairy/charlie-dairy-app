@@ -13,7 +13,7 @@ export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="font-semibold text-neutral-900">Share of the new asset value (capital up to {asAt})</h2>
+      <h2 className="font-semibold text-neutral-900">New valuation (capital up to {asAt})</h2>
       <p className="text-sm text-neutral-700">
         Old valuation <b>{formatRs(totals.capital)}</b> · New asset value <b>{formatRs(VALUATION.newAssetValue)}</b>
       </p>

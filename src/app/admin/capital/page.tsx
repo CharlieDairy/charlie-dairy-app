@@ -38,6 +38,7 @@ export default async function CapitalAdminPage({
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold text-neutral-900">Capital Ledger</h1>
+      <ShareValuation rows={all} />
       <p className="text-sm text-neutral-500 print:hidden">
         Spans multiple ventures (Dairy, Fattening, various loan tranches) tracked by the same partner group.
         Filter by venture below to see Charlie Dairy-specific entries only.
@@ -64,8 +65,6 @@ export default async function CapitalAdminPage({
         <PartnerSummary sheet={sheet} venture={ventureFilter} />
         <p className="text-xs text-neutral-500 print:hidden">Press a partner&apos;s name to see their entries.</p>
       </div>
-
-      <ShareValuation rows={all} />
 
       <PartnerLoans loans={loans} />
 
