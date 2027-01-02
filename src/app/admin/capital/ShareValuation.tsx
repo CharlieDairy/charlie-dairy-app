@@ -12,6 +12,8 @@ export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
   const { lines, totals } = revalue(rows, VALUATION.asAt, VALUATION.newAssetValue, VALUATION.balanceAgainst);
   if (lines.length === 0) return null;
   const asAt = VALUATION.asAt.toISOString().slice(0, 10);
+  // the balance to go counts everything paid to date, not only up to the valuation
+  const targetToDate = rows.reduce((n, r) => (r.partner === VALUATION.balanceAgainst ? n + r.credit - r.debit : n), 0);
 
   return (
     <div className="flex flex-col gap-2">
@@ -42,7 +44,7 @@ export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
                 <td className={CELL}>{amount(l.capital)}</td>
                 <td className={CELL}>{percent(l.oldShare)}</td>
                 {l.partner === VALUATION.balanceAgainst ? (
-                  <td className={`${CELL} font-semibold`}>{amount(l.capital)}</td>
+                  <td className={`${CELL} font-semibold`}>{amount(targetToDate)}</td>
                 ) : (
                   <td className={`${CELL} ${toGoColour(l.balanceToGo)}`}>{amount(l.balanceToGo ?? 0)}</td>
                 )}
@@ -66,7 +68,8 @@ export default function ShareValuation({ rows }: { rows: CapitalRow[] }) {
       <p className="text-xs text-neutral-500">
         First share: by Fattening money. Old share: by all capital paid in. Dairy share: a partner with no Dairy money gets
         none of the new value, and that partner&apos;s old share is divided equally among the others. Balance to go:{" "}
-        {VALUATION.balanceAgainst}&apos;s capital less the partner&apos;s (red is still to put in, green is ahead).
+        {VALUATION.balanceAgainst}&apos;s capital less the partner&apos;s, counting all payments to date (red is still to put in, green is
+        ahead).
       </p>
     </div>
   );

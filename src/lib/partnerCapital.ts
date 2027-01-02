@@ -136,7 +136,10 @@ export const VALUATION = { asAt: new Date("2026-10-08T00:00:00.000Z"), newAssetV
 
 export type ValuationLine = {
   partner: string; fattening: number; fatteningShare: number; capital: number; oldShare: number; newShare: number; newValue: number;
-  /** What this partner still has to put in to equal the partner measured against (below zero: already ahead). Null for that partner and for one outside the Dairy. */
+  /**
+   * What this partner still has to put in to equal the partner measured against (below zero: already ahead), counting all
+   * capital to date, so it comes down as it is paid. Null for that partner and for one outside the Dairy.
+   */
   balanceToGo: number | null;
 };
 
@@ -164,13 +167,15 @@ export function revalue(rows: CapitalRow[], asAt: Date, newAssetValue: number, b
   const outside = capital - inDairy.reduce((n, [, s]) => n + s.capital, 0);
   const extra = capital && inDairy.length ? outside / capital / inDairy.length : 0;
 
-  const target = balanceAgainst ? byPartner.get(balanceAgainst)?.capital : undefined;
+  const toDate = new Map<string, number>();
+  for (const r of rows) toDate.set(r.partner, (toDate.get(r.partner) ?? 0) + r.credit - r.debit);
+  const target = balanceAgainst ? toDate.get(balanceAgainst) : undefined;
 
   const lines = all
     .map(([partner, s]) => {
       const oldShare = capital ? s.capital / capital : 0;
       const newShare = s.dairy > 0.5 ? oldShare + extra : 0;
-      const balanceToGo = target !== undefined && partner !== balanceAgainst && s.dairy > 0.5 ? target - s.capital : null;
+      const balanceToGo = target !== undefined && partner !== balanceAgainst && s.dairy > 0.5 ? target - toDate.get(partner)! : null;
       return { partner, fattening: s.fattening, fatteningShare: fattening ? s.fattening / fattening : 0, capital: s.capital, oldShare, newShare, newValue: newShare * newAssetValue, balanceToGo };
     })
     .sort((a, b) => a.partner.localeCompare(b.partner));
