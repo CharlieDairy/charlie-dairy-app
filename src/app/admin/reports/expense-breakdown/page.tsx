@@ -25,7 +25,7 @@ export default async function ExpenseBreakdownPage({
   const haveData = new Set(dates.map((d) => d.date.toISOString().slice(0, 7)));
   const years = [...new Set([...dates.map((d) => d.date.getUTCFullYear()), Number(today.slice(0, 4))])].sort();
   const partners = seesPartners((await getLiveUser())?.role);
-  const shownApart = partners ? notExpense : notExpense.filter((n) => n.label !== CLASS_LABEL.PARTNER_OUT);
+  const shownApart = partners ? notExpense : notExpense.filter((n) => n.label !== CLASS_LABEL.PARTNER_OUT && n.label !== CLASS_LABEL.LOAN_OUT);
 
   return (
     <div className="flex flex-col gap-6">

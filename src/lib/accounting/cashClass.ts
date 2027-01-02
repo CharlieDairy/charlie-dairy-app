@@ -2,12 +2,13 @@
 //
 // Every Cash Register entry belongs to one "accounting class". The class decides
 // where the money shows up: income and operating costs go into the P&L; capital
-// spending, money from / to the partners and the opening balance do NOT (they
+// spending, money from / to the partners (capital or loans) and the opening balance do NOT (they
 // move cash but are not profit or loss). The class is worked out from the
 // category and the remark; an Admin can override it on any entry (the stored
 // `accountClass` column), and that override always wins.
 
-export const CASH_CLASSES = [
+/** The classes an Admin can force on an entry (the stored `accountClass` column). */
+export const OVERRIDE_CLASSES = [
   "MILK_SALES",
   "LIVESTOCK_SALES",
   "OTHER_INCOME",
@@ -19,6 +20,8 @@ export const CASH_CLASSES = [
   "TRANSFER",
   "REVIEW",
 ] as const;
+/** Loans from partners are told apart by their category alone, so they are not among the forced classes. */
+export const CASH_CLASSES = [...OVERRIDE_CLASSES, "LOAN_IN", "LOAN_OUT"] as const;
 export type CashClassKey = (typeof CASH_CLASSES)[number];
 
 export const CLASS_LABEL: Record<CashClassKey, string> = {
@@ -32,6 +35,8 @@ export const CLASS_LABEL: Record<CashClassKey, string> = {
   OPENING: "Opening balance",
   TRANSFER: "Transfer between books",
   REVIEW: "Needs review",
+  LOAN_IN: "Loans from partners",
+  LOAN_OUT: "Loans repaid to partners",
 };
 
 export const INCOME_CLASSES: readonly CashClassKey[] = ["MILK_SALES", "LIVESTOCK_SALES", "OTHER_INCOME"];
@@ -64,6 +69,10 @@ export function classifyCash(row: ClassifiableRow): CashClassKey {
   const isOut = row.amountOut > 0 && row.amountIn === 0;
 
   if (cat === "opening balance") return "OPENING";
+
+  // Money a partner lends the farm is owed back: not capital, not income. Filed under its own two categories.
+  if (cat === "loan from partner") return "LOAN_IN";
+  if (cat === "loan repaid to partner") return "LOAN_OUT";
 
   // A correction entered as "wrong entry": it reverses an earlier entry of the same kind, so it
   // takes that entry's class and the two cancel out.
@@ -109,12 +118,18 @@ export function classifyCash(row: ClassifiableRow): CashClassKey {
 /** Signed effect of an entry on its own class: income classes count money in minus money out, costs the reverse. */
 export function netOf(cls: CashClassKey, amountIn: number, amountOut: number): number {
   if (INCOME_CLASSES.includes(cls)) return amountIn - amountOut;
-  if (cls === "OPEX" || cls === "CAPEX" || cls === "PARTNER_OUT") return amountOut - amountIn;
+  if (cls === "OPEX" || cls === "CAPEX" || cls === "PARTNER_OUT" || cls === "LOAN_OUT") return amountOut - amountIn;
   return amountIn - amountOut;
 }
 
+/** Money partners put in or took back as capital. */
+export const isPartnerCapital = (cls: CashClassKey): boolean => cls === "PARTNER_IN" || cls === "PARTNER_OUT";
+
+/** Money partners lent the farm, or were paid back. */
+export const isPartnerLoan = (cls: CashClassKey): boolean => cls === "LOAN_IN" || cls === "LOAN_OUT";
+
 /** Money from or to the partners: private to the Admin and the Partners (see seesPartners in lib/modules.ts). */
-export const isPartnerMoney = (cls: CashClassKey): boolean => cls === "PARTNER_IN" || cls === "PARTNER_OUT";
+export const isPartnerMoney = (cls: CashClassKey): boolean => isPartnerCapital(cls) || isPartnerLoan(cls);
 
 /**
  * Would filing an entry under this category make it partner money? Decided by the category alone, so a name typed in a

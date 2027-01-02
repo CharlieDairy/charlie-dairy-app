@@ -13,7 +13,7 @@ import { submitCash } from "@/app/entry/cash/actions";
 import { recordSalaryPayment } from "@/app/admin/team/actions";
 import {
   ANIMAL_SALE_CATEGORY, EXPENSE_CATEGORY, EXPENSE_KINDS, MONEY_PURPOSES, OTHER_IN_CATEGORY, PARTNER_CATEGORY,
-  VET_CATEGORY, VET_KINDS, VET_LABEL, billRemaining, feedCashCategory, moneyRemark, ownChoice, parseTagList,
+  LOAN_IN_CATEGORY, LOAN_OUT_CATEGORY, PARTNER_PURPOSES, VET_CATEGORY, VET_KINDS, VET_LABEL, billRemaining, feedCashCategory, moneyRemark, ownChoice, parseTagList,
 } from "@/lib/money";
 
 export type FormState = { success: boolean; message: string } | undefined;
@@ -48,10 +48,12 @@ export async function submitMoney(_prev: FormState, formData: FormData): Promise
       return viaCashEntry(formData, "IN", MILK_CASH_CATEGORY, customer, optText(formData, "note", "Note", { max: 500 }));
     }
 
-    if (purpose === "partnerIn" || purpose === "partnerOut") {
+    if (PARTNER_PURPOSES.includes(purpose)) {
       if (!seesPartners(user.role)) throw new AccessError(PARTNER_ENTRY);
       const partner = reqText(formData, "party", "Partner", { max: 100 });
-      return viaCashEntry(formData, purpose === "partnerIn" ? "IN" : "OUT", PARTNER_CATEGORY, partner, optText(formData, "note", "Note", { max: 500 }));
+      const direction = purpose === "partnerIn" || purpose === "loanIn" ? "IN" : "OUT";
+      const category = purpose === "loanIn" ? LOAN_IN_CATEGORY : purpose === "loanOut" ? LOAN_OUT_CATEGORY : PARTNER_CATEGORY;
+      return viaCashEntry(formData, direction, category, partner, optText(formData, "note", "Note", { max: 500 }));
     }
     if (purpose === "otherIn") {
       const category = handPicked(formData, "IN") ?? OTHER_IN_CATEGORY;

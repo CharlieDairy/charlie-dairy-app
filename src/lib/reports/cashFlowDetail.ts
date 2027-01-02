@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { CLASS_LABEL, classifyCash, type CashClassKey } from "@/lib/accounting/cashClass";
+import { CLASS_LABEL, classifyCash, isPartnerMoney, type CashClassKey } from "@/lib/accounting/cashClass";
 
 // Detail behind the Cash Flow Statement for one year (or all years) or one month of a year: where the money
 // came from, where it went by category, and the cost chart. Same classes and same rules as the statement itself.
@@ -49,8 +49,8 @@ export type CashFlowDetail = {
 };
 
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const IN_GROUPS: CashClassKey[] = ["MILK_SALES", "LIVESTOCK_SALES", "OTHER_INCOME", "PARTNER_IN"];
-const OUT_GROUPS: CashClassKey[] = ["OPEX", "CAPEX", "PARTNER_OUT"];
+const IN_GROUPS: CashClassKey[] = ["MILK_SALES", "LIVESTOCK_SALES", "OTHER_INCOME", "PARTNER_IN", "LOAN_IN"];
+const OUT_GROUPS: CashClassKey[] = ["OPEX", "CAPEX", "PARTNER_OUT", "LOAN_OUT"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -92,7 +92,7 @@ export async function getCashFlowDetail(sel: CashFlowSelection): Promise<CashFlo
     cashOut += r.amountOut;
     const net = r.amountIn - r.amountOut;
     if (cls === "CAPEX") investing += net;
-    else if (cls === "PARTNER_IN" || cls === "PARTNER_OUT") financing += net;
+    else if (isPartnerMoney(cls)) financing += net;
     else if (cls === "TRANSFER") transfers += net;
     else if (cls !== "OPENING" && cls !== "REVIEW") operating += net;
 

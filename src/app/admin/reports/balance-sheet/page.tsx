@@ -45,7 +45,14 @@ export default async function BalanceSheetPage() {
 
         <div className="bg-white border border-neutral-200 rounded-lg p-4">
           <h2 className="font-semibold text-neutral-900 mb-2">Liabilities</h2>
+          <Line label="Loans from partners" value={formatRs(bs.partnerLoans)} indent />
           <Line label="Total Liabilities" value={formatRs(bs.totalLiabilities)} bold />
+          {bs.loansOutsideAccounts !== 0 && (
+            <p className="text-xs text-neutral-500 mt-3">
+              Note: a further {formatRs(bs.loansOutsideAccounts)} of partner loans is recorded in the other cash books, which are outside the accounts (listed on{" "}
+              <Link href="/admin/capital" className="link-btn">Partner Capital</Link>).
+            </p>
+          )}
           <p className="text-xs text-neutral-500 mt-3">
             Note: bills not yet paid are {formatRs(bs.billsToPay)} (<Link href="/entry/bills" className="link-btn">Bills to Pay</Link>). On a cash basis they are not counted until paid.
           </p>
@@ -58,7 +65,7 @@ export default async function BalanceSheetPage() {
           <Line label="Less: asset write-downs not yet charged to profit" value={formatRs(-bs.depreciationNotCharged)} indent />
           <Line label={`Profit since ${bs.explain.booksStart ?? "the books start"} (cash basis)`} value={formatRs(bs.retainedEarnings)} indent />
           <Line label="Total Equity" value={formatRs(bs.totalEquity)} bold />
-          <p className="text-xs text-neutral-500 mt-3">Profit comes from the P&amp;L: milk, animal and other income minus running costs. Capital spending and partner money are not in it. Partner money is treated as capital, not a loan.</p>
+          <p className="text-xs text-neutral-500 mt-3">Profit comes from the P&amp;L: milk, animal and other income minus running costs. Capital spending and partner money are not in it. Partner money is treated as capital unless it is entered as a loan, which is shown under Liabilities.</p>
         </div>
       </div>
 

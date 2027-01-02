@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAccess, requirePermission, assertNotBackdated, runAction } from "@/lib/access";
 import { reqDate, reqEnum, reqId, reqNum, reqText, optEnum, optText, CASH_MODES, DIRECTIONS } from "@/lib/validate";
-import { CASH_CLASSES, classifyCash, isPartnerCategory, isPartnerMoney } from "@/lib/accounting/cashClass";
+import { OVERRIDE_CLASSES, classifyCash, isPartnerCategory, isPartnerMoney } from "@/lib/accounting/cashClass";
 import { seesPartners } from "@/lib/modules";
 import { AccessError, ValidationError } from "@/lib/errors";
 import { cashStamp } from "@/lib/cashStamp";
@@ -129,8 +129,8 @@ async function updateCashEntryImpl(formData: FormData): Promise<FormState> {
     user.role === "ADMIN" && typeof classRaw === "string"
       ? classRaw === ""
         ? { accountClass: null }
-        : (CASH_CLASSES as readonly string[]).includes(classRaw)
-          ? { accountClass: classRaw as (typeof CASH_CLASSES)[number] }
+        : (OVERRIDE_CLASSES as readonly string[]).includes(classRaw)
+          ? { accountClass: classRaw as (typeof OVERRIDE_CLASSES)[number] }
           : null
       : null;
   if (user.role === "ADMIN" && typeof classRaw === "string" && classRaw !== "" && !classChange) {

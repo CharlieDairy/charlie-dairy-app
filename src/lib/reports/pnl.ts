@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { CASH_CLASSES, INCOME_CLASSES, classifyCash, netOf, type CashClassKey } from "@/lib/accounting/cashClass";
+import { CASH_CLASSES, INCOME_CLASSES, classifyCash, isPartnerMoney, netOf, type CashClassKey } from "@/lib/accounting/cashClass";
 import { APP_FEED_CATEGORY, APP_MILK_CATEGORY, NO_APP_BOOKS, coveredByApp, loadAppBooks } from "./appBooks";
 
 // The farm's accounts are kept on a CASH basis: income is counted when the money
@@ -136,7 +136,7 @@ export async function getMonthlyCashFlow(): Promise<MonthlyCashFlow[]> {
     m.cashOut += c.amountOut;
     const cls = classifyCash(c);
     if (cls === "CAPEX") m.investing += net;
-    else if (cls === "PARTNER_IN" || cls === "PARTNER_OUT") m.financing += net;
+    else if (isPartnerMoney(cls)) m.financing += net;
     else if (cls === "TRANSFER") m.transfers += net;
     else if (cls === "REVIEW") m.needsReview += net;
     else if (cls !== "OPENING") m.operating += net;

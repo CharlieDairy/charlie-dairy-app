@@ -2,9 +2,10 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { formatRs } from "@/lib/format";
 import StatCard from "@/components/StatCard";
-import { getCapitalRows } from "@/lib/reports/partnerCapital";
+import { getCapitalRows, getPartnerLoans } from "@/lib/reports/partnerCapital";
 import CapitalLedgerTable from "./CapitalLedgerTable";
 import PartnerSummary from "./PartnerSummary";
+import PartnerLoans from "./PartnerLoans";
 import PrintButton from "@/app/admin/reports/milk-sales/PrintButton";
 import { summariseByPartner } from "@/lib/partnerCapital";
 import { farmDateKey } from "@/lib/reports/dashboardMetrics";
@@ -18,7 +19,8 @@ export default async function CapitalAdminPage({
   const session = await auth();
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
 
-  const all = await getCapitalRows();
+  // the other cash books are the Admin's, so only the Admin sees loans recorded in them
+  const [all, loans] = await Promise.all([getCapitalRows(), getPartnerLoans({ otherBooks: isAdmin })]);
   const inVenture = ventureFilter ? all.filter((e) => e.venture === ventureFilter) : all;
   // the summary always shows every partner; picking one narrows the totals and the entries below it
   const entries = partnerFilter ? inVenture.filter((e) => e.partner === partnerFilter) : inVenture;
@@ -59,6 +61,8 @@ export default async function CapitalAdminPage({
         <p className="text-xs text-neutral-500 print:hidden">Press a partner&apos;s name to see their entries.</p>
       </div>
 
+      <PartnerLoans loans={loans} />
+
       <div id="entries" className="flex flex-col gap-6 print:hidden">
       {partnerFilter && (
         <p className="text-sm text-neutral-700">
@@ -85,6 +89,8 @@ export default async function CapitalAdminPage({
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/reports/cash-register?add=in&for=partnerIn" className="link-btn">+ Money from a partner</Link>
             <Link href="/admin/reports/cash-register?add=out&for=partnerOut" className="link-btn">+ Money to a partner</Link>
+            <Link href="/admin/reports/cash-register?add=in&for=loanIn" className="link-btn">+ Loan from a partner</Link>
+            <Link href="/admin/reports/cash-register?add=out&for=loanOut" className="link-btn">+ Loan repaid</Link>
           </div>
         )}
       </div>

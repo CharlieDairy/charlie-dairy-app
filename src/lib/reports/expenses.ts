@@ -23,7 +23,7 @@ export async function getExpenseBreakdown(period: PeriodKey = "month", from?: st
   for (const r of rows) {
     const cls = classifyCash(r);
     if (cls === "OPEX") byCategory.set(r.category, (byCategory.get(r.category) ?? 0) + netOf(cls, r.amountIn, r.amountOut));
-    else if (cls === "CAPEX" || cls === "PARTNER_OUT" || cls === "REVIEW") other.set(cls, (other.get(cls) ?? 0) + r.amountOut);
+    else if (cls === "CAPEX" || cls === "PARTNER_OUT" || cls === "LOAN_OUT" || cls === "REVIEW") other.set(cls, (other.get(cls) ?? 0) + r.amountOut);
   }
 
   // Money that came back (a refund, a reversed wrong entry) comes off its category, so the total here is the same

@@ -2,13 +2,14 @@
 // one is filed under. The categories are the ones already in the cash books, so the P&L counts them as before
 // (see accounting/cashClass.ts).
 
-export const MONEY_PURPOSES = ["milk", "animal", "partnerIn", "otherIn", "feed", "salary", "vet", "expense", "bill", "partnerOut"] as const;
+export const MONEY_PURPOSES = ["milk", "animal", "partnerIn", "loanIn", "otherIn", "feed", "salary", "vet", "expense", "bill", "partnerOut", "loanOut"] as const;
 export type MoneyPurpose = (typeof MONEY_PURPOSES)[number];
 
 export const RECEIVED: { key: MoneyPurpose; label: string }[] = [
   { key: "milk", label: "Milk money" },
   { key: "animal", label: "Animal or calf sold" },
   { key: "partnerIn", label: "From a partner" },
+  { key: "loanIn", label: "Loan from a partner" },
   { key: "otherIn", label: "Other" },
 ];
 
@@ -19,9 +20,15 @@ export const PAID: { key: MoneyPurpose; label: string }[] = [
   { key: "expense", label: "Other farm expense" },
   { key: "bill", label: "A bill we owe" },
   { key: "partnerOut", label: "To a partner" },
+  { key: "loanOut", label: "Loan repaid to a partner" },
 ];
 
+/** The choices that name a partner: for the Admin and the Partners only. */
+export const PARTNER_PURPOSES: readonly MoneyPurpose[] = ["partnerIn", "partnerOut", "loanIn", "loanOut"];
+
 export const PARTNER_CATEGORY = "Cash from Company";
+export const LOAN_IN_CATEGORY = "Loan from partner";
+export const LOAN_OUT_CATEGORY = "Loan repaid to partner";
 export const OTHER_IN_CATEGORY = "Cash Recived Other"; // spelt as in the cash books
 export const ANIMAL_SALE_CATEGORY = { cow: "Cash sale proceed for Cows", calf: "Cash sale proceed for Calves" } as const;
 
@@ -70,6 +77,8 @@ export function billRemaining(amount: number, payments: { amountOut: number }[])
 export function ownChoice(category: string, direction: "IN" | "OUT"): string | null {
   const c = category.trim().toLowerCase();
   if (c === "cash from company") return direction === "IN" ? "From a partner" : "To a partner";
+  if (c === LOAN_IN_CATEGORY.toLowerCase()) return "Loan from a partner";
+  if (c === LOAN_OUT_CATEGORY.toLowerCase()) return "Loan repaid to a partner";
   if (direction === "IN") {
     if (c === "cash sale proceed for milk" || c === "milk sale payment") return "Milk money";
     return c === ANIMAL_SALE_CATEGORY.cow.toLowerCase() || c === ANIMAL_SALE_CATEGORY.calf.toLowerCase() ? "Animal or calf sold" : null;

@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { getMonthlyPnl } from "./pnl";
 import { getCustomerSalesSummary } from "./milkSalesByCustomer";
-import { classifyCash } from "@/lib/accounting/cashClass";
+import { classifyCash, isPartnerCapital, isPartnerLoan } from "@/lib/accounting/cashClass";
 import { billRemaining } from "@/lib/money";
-import { getCapitalRows } from "./partnerCapital";
+import { getCapitalRows, getLoansOutsideAccounts } from "./partnerCapital";
 
 export type BalanceSheet = {
   asOf: Date;
@@ -14,6 +14,10 @@ export type BalanceSheet = {
   billsToPay: number;
   fixedAssets: number;
   totalAssets: number;
+  /** Lent by partners into the cash books and not yet paid back. */
+  partnerLoans: number;
+  /** Memo only: partner loans recorded in the other cash books, which are outside the accounts. */
+  loansOutsideAccounts: number;
   totalLiabilities: number;
   capitalLedger: number;
   /** Partner money in the cash books from before the ledger was filled from them, and not in it. The owner has confirmed it is capital (not a loan), so it is counted as equity. */
@@ -51,7 +55,7 @@ export type BalanceSheet = {
 // cash basis money owed to the farm is not an asset until it is received. The
 // "difference" is shown, not forced to zero, with the figures that explain it.
 export async function getBalanceSheet(): Promise<BalanceSheet> {
-  const [cashRows, assetsAgg, capitalEntries, customerSales, monthlyPnl, bills] = await Promise.all([
+  const [cashRows, assetsAgg, capitalEntries, customerSales, monthlyPnl, bills, loansOutsideAccounts] = await Promise.all([
     prisma.cashTransaction.findMany({ select: { date: true, category: true, amountIn: true, amountOut: true, remark: true, accountClass: true } }),
     prisma.asset.aggregate({ _sum: { currentValue: true, value: true } }),
     // Capital Ledger spans multiple ventures on this farm (Dairy, Fattening, loans, construction phases) in one
@@ -60,11 +64,13 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
     getCustomerSalesSummary("month"),
     getMonthlyPnl({ cashOnly: true }), // the balance sheet is built from the cash book, so its profit line must be too
     prisma.pendingBill.findMany({ select: { amount: true, payments: { select: { amountOut: true } } } }),
+    getLoansOutsideAccounts(),
   ]);
 
   let cashAndBank = 0;
   let unclassifiedNet = 0;
   let partnerNet = 0;
+  let partnerLoans = 0;
   let transfers = 0;
   let openingCash = 0;
   let start: Date | null = null;
@@ -74,7 +80,8 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
     if (!start || r.date < start) start = r.date;
     const cls = classifyCash(r);
     if (cls === "REVIEW") unclassifiedNet += net;
-    if (cls === "PARTNER_IN" || cls === "PARTNER_OUT") partnerNet += net;
+    if (isPartnerCapital(cls)) partnerNet += net;
+    if (isPartnerLoan(cls)) partnerLoans += net;
     if (cls === "TRANSFER") transfers += net;
     if (cls === "OPENING") openingCash += net;
   }
@@ -85,12 +92,12 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
 
   // [1] On a cash basis only paid costs are recorded, so bills still to be paid are a note, not a liability here.
   const billsToPay = bills.reduce((n, b) => n + billRemaining(b.amount, b.payments), 0);
-  const totalLiabilities = 0;
+  const totalLiabilities = partnerLoans;
 
   const capitalLedger = capitalEntries.reduce((n, e) => n + e.credit - e.debit, 0);
   const capitalLedgerSinceStart = start ? capitalEntries.filter((e) => e.date >= start!).reduce((n, e) => n + e.credit - e.debit, 0) : 0;
   const retainedEarnings = monthlyPnl.reduce((n, m) => n + m.net, 0);
-  // The owner has confirmed that partner money is capital, not a loan. What the Capital Ledger does not already hold is added here.
+  // The owner has confirmed that partner money is capital unless it is entered as a loan (a liability above). What the Capital Ledger does not already hold is added here.
   const partnerCapitalNotInLedger = partnerNet - capitalLedgerSinceStart;
   const depreciationNotCharged = assetCost - fixedAssets;
   const totalEquity = capitalLedger + partnerCapitalNotInLedger - depreciationNotCharged + retainedEarnings;
@@ -103,6 +110,8 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
     billsToPay,
     fixedAssets,
     totalAssets,
+    partnerLoans,
+    loansOutsideAccounts,
     totalLiabilities,
     capitalLedger,
     partnerCapitalNotInLedger,

@@ -1,6 +1,6 @@
 // Partner money is typed in one place, the Cash Book. The Partner Capital ledger is that money plus the older history
 // that was loaded into the ledger, which runs up to 30 September 2026.
-import { classifyCash, isPartnerMoney, type ClassifiableRow } from "@/lib/accounting/cashClass";
+import { classifyCash, isPartnerCapital, isPartnerLoan, type ClassifiableRow } from "@/lib/accounting/cashClass";
 
 /** From this date the ledger is filled from the cash books; before it, from the loaded history. Never both. */
 export const CASH_BOOK_CAPITAL_FROM = new Date("2026-10-01T00:00:00.000Z");
@@ -35,10 +35,10 @@ export function partnerName(party: string | null, remark: string | null | undefi
   return matches.length === 1 ? matches[0] : PARTNER_NOT_NAMED;
 }
 
-/** The ledger rows that come from the cash books: partner money dated from the start date above. */
+/** The ledger rows that come from the cash books: partner capital (loans are not capital) dated from the start date above. */
 export function capitalFromCash(rows: CashCapitalSource[], known: string[]): CapitalRow[] {
   return rows
-    .filter((r) => r.date >= CASH_BOOK_CAPITAL_FROM && isPartnerMoney(classifyCash(r)))
+    .filter((r) => r.date >= CASH_BOOK_CAPITAL_FROM && isPartnerCapital(classifyCash(r)))
     .map((r) => ({
       id: r.id,
       date: r.date,
@@ -49,6 +49,35 @@ export function capitalFromCash(rows: CashCapitalSource[], known: string[]): Cap
       debit: r.amountOut,
       cashEntryNo: r.entryNo,
     }));
+}
+
+/** `book` is set for an entry in one of the other cash books, which are outside the accounts. */
+export type LoanSource = ClassifiableRow & { id: string; entryNo: number | null; date: Date; party: string | null; book: string | null };
+
+export type LoanRow = { id: string; date: Date; lender: string; description: string; lent: number; repaid: number; cashEntryNo: number | null; book: string | null };
+
+/** Money partners lent the farm and what was paid back, oldest first. */
+export function loansFrom(rows: LoanSource[], known: string[]): LoanRow[] {
+  return rows
+    .filter((r) => isPartnerLoan(classifyCash(r)))
+    .map((r) => ({
+      id: r.id,
+      date: r.date,
+      lender: partnerName(r.party, r.remark, known),
+      description: r.remark?.replace(/\s+/g, " ").trim() || (r.amountIn > 0 ? "Loan" : "Loan repaid"),
+      lent: r.amountIn,
+      repaid: r.amountOut,
+      cashEntryNo: r.entryNo,
+      book: r.book,
+    }))
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+/** What is still owed to each lender, largest first. */
+export function owedByLender(rows: LoanRow[]): { lender: string; owed: number }[] {
+  const owed = new Map<string, number>();
+  for (const r of rows) owed.set(r.lender, (owed.get(r.lender) ?? 0) + r.lent - r.repaid);
+  return [...owed].map(([lender, n]) => ({ lender, owed: n })).sort((a, b) => b.owed - a.owed || a.lender.localeCompare(b.lender));
 }
 
 /** The loan rounds share one column, as do the Phase 3 instalments; every other venture has its own. */

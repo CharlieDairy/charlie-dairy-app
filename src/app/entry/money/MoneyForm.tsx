@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import EventDate from "@/components/EventDate";
 import { useKeptForm } from "@/components/useKeptForm";
-import { EXPENSE_KINDS, EXPENSE_LABEL, PAID, RECEIVED, VET_KINDS, VET_LABEL, ownChoice, type MoneyPurpose } from "@/lib/money";
+import { EXPENSE_KINDS, EXPENSE_LABEL, PAID, PARTNER_PURPOSES, RECEIVED, VET_KINDS, VET_LABEL, ownChoice, type MoneyPurpose } from "@/lib/money";
 import { submitMoney, type FormState } from "./actions";
 import type { MoneyOptions } from "./loadMoneyOptions";
 
@@ -69,7 +69,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-neutral-700">What for?</span>
         <div className="flex flex-wrap gap-2">
-          {(direction === "IN" ? RECEIVED : PAID).filter((p) => partners || (p.key !== "partnerIn" && p.key !== "partnerOut")).map((p) => (
+          {(direction === "IN" ? RECEIVED : PAID).filter((p) => partners || !PARTNER_PURPOSES.includes(p.key)).map((p) => (
             <button key={p.key} type="button" aria-pressed={purpose === p.key} onClick={() => choose(p.key)} className={chip(purpose === p.key)}>
               {p.label}
             </button>
@@ -104,7 +104,7 @@ export default function MoneyForm({ customers, employees, feeds, bills, deliveri
               </>
             )}
 
-            {(purpose === "partnerIn" || purpose === "partnerOut") && (
+            {PARTNER_PURPOSES.includes(purpose) && (
               <Field id="party" label="Partner">
                 <input id="party" name="party" list="partner-options" required className={BOX} />
                 <datalist id="partner-options">

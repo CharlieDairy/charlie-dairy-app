@@ -292,6 +292,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
               <th className="text-right px-3 py-2">Capital spending</th>
               {partners && <th className="text-right px-3 py-2">From partners</th>}
               {partners && <th className="text-right px-3 py-2">To partners</th>}
+              {partners && <th className="text-right px-3 py-2">Loans received</th>}
+              {partners && <th className="text-right px-3 py-2">Loans repaid</th>}
               <th className="text-right px-3 py-2">Between books</th>
               <th className="text-right px-3 py-2">Needs review</th>
             </tr>
@@ -303,6 +305,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
                 <td className={R}>{formatRs(m.byClass.CAPEX)}</td>
                 {partners && <td className={R}>{formatRs(m.byClass.PARTNER_IN)}</td>}
                 {partners && <td className={R}>{formatRs(m.byClass.PARTNER_OUT)}</td>}
+                {partners && <td className={R}>{formatRs(m.byClass.LOAN_IN)}</td>}
+                {partners && <td className={R}>{formatRs(m.byClass.LOAN_OUT)}</td>}
                 <td className={`${R} text-neutral-500`}>{formatRs(m.byClass.TRANSFER)}</td>
                 <td className={`${R} ${m.byClass.REVIEW !== 0 ? "text-amber-700" : "text-neutral-400"}`}>{m.byClass.REVIEW !== 0 ? formatRs(m.byClass.REVIEW) : "—"}</td>
               </tr>
@@ -313,6 +317,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
                 <td className={R}>{formatRs(sum(shown, (m) => m.byClass.CAPEX))}</td>
                 {partners && <td className={R}>{formatRs(sum(shown, (m) => m.byClass.PARTNER_IN))}</td>}
                 {partners && <td className={R}>{formatRs(sum(shown, (m) => m.byClass.PARTNER_OUT))}</td>}
+                {partners && <td className={R}>{formatRs(sum(shown, (m) => m.byClass.LOAN_IN))}</td>}
+                {partners && <td className={R}>{formatRs(sum(shown, (m) => m.byClass.LOAN_OUT))}</td>}
                 <td className={R}>{formatRs(sum(shown, (m) => m.byClass.TRANSFER))}</td>
                 <td className={R}>{review > 0 ? formatRs(sum(shown, (m) => m.byClass.REVIEW)) : "—"}</td>
               </tr>
